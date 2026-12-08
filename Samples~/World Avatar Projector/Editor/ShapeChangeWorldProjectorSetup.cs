@@ -35,9 +35,11 @@ namespace NumberTales.ShapeChange
             }
 
             var shader = Shader.Find("ShapeChange/World Avatar Projector");
+            var redrawShader = Shader.Find("ShapeChange/World Avatar Redraw");
+            var screenShader = Shader.Find("Unlit/Texture");
             var mirrorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MirrorPrefab);
             var reflection = mirrorPrefab ? mirrorPrefab.GetComponent<VRCMirrorReflection>() : null;
-            if (!shader || !shader.isSupported || !reflection ||
+            if (!shader || !shader.isSupported || !redrawShader || !redrawShader.isSupported || !screenShader || !reflection ||
                 new SerializedObject(reflection).FindProperty("m_ReflectLayers") == null)
             {
                 EditorUtility.DisplayDialog(UndoName, "The package shader and the Worlds SDK VRCMirror sample are required.", "OK");
@@ -76,6 +78,7 @@ namespace NumberTales.ShapeChange
             controller.localProjector = AddProjector(root.transform, "Local Mirror Projector", LocalMirrorMask, material);
             controller.mirror = mirror;
             controller.projectorMaterial = material;
+            InstallRedraw(controller, redrawShader, screenShader);
             UdonSharpEditorUtility.CopyProxyToUdon(controller);
 
             for (int mode = 0; mode < ShapeChangeWorldProjector.ModeCount; mode++)
@@ -88,6 +91,44 @@ namespace NumberTales.ShapeChange
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeGameObject = root;
             Undo.CollapseUndoOperations(undoGroup);
+        }
+
+        private static void InstallRedraw(ShapeChangeWorldProjector controller, Shader shader, Shader screenShader)
+        {
+            var texture = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32) { name = "ShapeChange Color View" };
+            AssetDatabase.CreateAsset(texture, AssetDatabase.GenerateUniqueAssetPath("Assets/ShapeChange Color View.renderTexture"));
+            var material = new Material(screenShader) { name = "ShapeChange Color View", mainTexture = texture };
+            AssetDatabase.CreateAsset(material, AssetDatabase.GenerateUniqueAssetPath("Assets/ShapeChange Color View.mat"));
+
+            var cameraObject = new GameObject("Avatar Color Camera");
+            cameraObject.transform.SetParent(controller.transform, false);
+            Undo.RegisterCreatedObjectUndo(cameraObject, UndoName);
+            var camera = Undo.AddComponent<Camera>(cameraObject);
+            camera.enabled = false;
+            camera.cullingMask = LocalMirrorMask;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.095f, 0.078f, 0.068f);
+            camera.nearClipPlane = 0.02f;
+            camera.orthographic = true;
+            camera.targetTexture = texture;
+            camera.stereoTargetEye = StereoTargetEyeMask.None;
+            camera.allowHDR = false;
+            camera.allowMSAA = false;
+            camera.useOcclusionCulling = false;
+
+            var display = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            display.name = "Avatar Color Display";
+            display.transform.SetParent(controller.transform, false);
+            display.transform.localPosition = new Vector3(2.28f, 0.61f, -0.03f);
+            display.transform.localScale = Vector3.one * 0.70f;
+            Undo.RegisterCreatedObjectUndo(display, UndoName);
+            Undo.DestroyObjectImmediate(display.GetComponent<Collider>());
+            display.GetComponent<MeshRenderer>().sharedMaterial = material;
+            display.SetActive(false);
+
+            controller.redrawCamera = camera;
+            controller.redrawShader = shader;
+            controller.redrawDisplay = display;
         }
 
         private static Transform InstallMirror(GameObject prefab, Transform root)

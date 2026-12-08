@@ -15,16 +15,23 @@ namespace NumberTales.ShapeChange
         public Transform localProjector;
         public Transform mirror;
         public Material projectorMaterial;
+        public Camera redrawCamera;
+        public Shader redrawShader;
+        public GameObject redrawDisplay;
 
         [UdonSynced] private int selectedPlayer = -1;
         [UdonSynced] private int selectedMode = -1;
         private bool configured;
+        private bool redrawConfigured;
+        private const string RedrawProperty = "_UdonShapeChangeWorld";
         private VRCPlayerApi[] players = new VRCPlayerApi[16];
 
         private void Start()
         {
             configured = Utilities.IsValid(remoteProjector) && Utilities.IsValid(localProjector) &&
                 Utilities.IsValid(mirror) && Utilities.IsValid(projectorMaterial);
+            redrawConfigured = Utilities.IsValid(redrawCamera) && Utilities.IsValid(redrawShader) &&
+                Utilities.IsValid(redrawDisplay);
             SetVisible(false, false);
             if (!configured)
             {
@@ -32,6 +39,17 @@ namespace NumberTales.ShapeChange
                 return;
             }
 
+            if (redrawConfigured)
+            {
+                redrawCamera.SetReplacementShader(redrawShader, "RenderType");
+                foreach (string property in redrawDefaults)
+                    VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + property), projectorMaterial.GetFloat("_SC" + property));
+                VRCShader.SetGlobalVector(VRCShader.PropertyToID(RedrawProperty + "Frame"), projectorMaterial.GetVector("_SCFrame"));
+                VRCShader.SetGlobalVector(VRCShader.PropertyToID(RedrawProperty + "Measure"), projectorMaterial.GetVector("_SCMeasure"));
+                VRCShader.SetGlobalVector(VRCShader.PropertyToID(RedrawProperty + "Head"), projectorMaterial.GetVector("_SCHead"));
+                VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "InternalNormalBlend"), projectorMaterial.GetFloat("_ShapeDeformNormals"));
+                VRCShader.SetGlobalTexture(VRCShader.PropertyToID(RedrawProperty + "PanelProfile"), Texture2D.blackTexture);
+            }
             ApplyMode();
         }
 
@@ -118,6 +136,22 @@ namespace NumberTales.ShapeChange
             projectorMaterial.SetVector("_ShapeSubjectForward", forward);
             projectorMaterial.SetVector("_ShapeViewOffset", mirror.right * (0.66f * height));
             SetVisible(subject.isLocal, !subject.isLocal);
+            if (redrawConfigured)
+            {
+                redrawCamera.cullingMask = subject.isLocal ? 1 << 18 : 1 << 9;
+                redrawCamera.orthographicSize = 1.15f * height;
+                redrawCamera.farClipPlane = 6f * height;
+                Vector3 framing = origin + Vector3.up * (0.55f * height);
+                Vector3 view = forward * 3f;
+                // View the horizontal plane from above so its front is visible.
+                if (selectedMode == 9) view += Vector3.up * 1.8f;
+                redrawCamera.transform.SetPositionAndRotation(framing + view * height,
+                    Quaternion.LookRotation(-view, Vector3.up));
+                VRCShader.SetGlobalVector(VRCShader.PropertyToID(RedrawProperty + "Origin"), new Vector4(origin.x, origin.y, origin.z, height));
+                VRCShader.SetGlobalVector(VRCShader.PropertyToID(RedrawProperty + "Right"), right);
+                VRCShader.SetGlobalVector(VRCShader.PropertyToID(RedrawProperty + "Forward"), forward);
+                VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "Clip"), clipSharedLayer ? 1f : 0f);
+            }
         }
 
         private Vector3 Facing(VRCPlayerApi player)
@@ -173,7 +207,22 @@ namespace NumberTales.ShapeChange
             }
 
             projectorMaterial.SetFloat("_SCMode", selectedMode);
+            if (!redrawConfigured) return;
+            VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "Mode"), selectedMode);
+            VRCShader.SetGlobalVector(VRCShader.PropertyToID(RedrawProperty + "BoxAspect"), projectorMaterial.GetVector("_SCBoxAspect"));
+            foreach (string parameter in redrawParameters)
+                VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + parameter), projectorMaterial.GetFloat("_SC" + parameter));
         }
+
+        private readonly string[] redrawParameters =
+        {
+            "Size", "NormalBlend", "Inflation", "Thickness", "Layer", "PressSpread", "PanelWidth", "ClothBend", "SmoothEnvelope"
+        };
+        private readonly string[] redrawDefaults =
+        {
+            "Enabled", "Ready", "Amount", "Upright", "PreserveSurface", "SurfaceFollow", "HeadFront",
+            "PanelBottom", "BodyBase", "FaceStart", "FaceCoverage"
+        };
 
         private void SetVisible(bool showLocal, bool showRemote)
         {
@@ -181,6 +230,12 @@ namespace NumberTales.ShapeChange
                 localProjector.gameObject.SetActive(showLocal);
             if (Utilities.IsValid(remoteProjector) && remoteProjector.gameObject.activeSelf != showRemote)
                 remoteProjector.gameObject.SetActive(showRemote);
+            if (redrawConfigured)
+            {
+                bool visible = showLocal || showRemote;
+                if (redrawCamera.enabled != visible) redrawCamera.enabled = visible;
+                if (redrawDisplay.activeSelf != visible) redrawDisplay.SetActive(visible);
+            }
         }
     }
 }
