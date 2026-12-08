@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- World 向けに、着用中のモデルの頂点から単色の変形像を描く Projector シェーダーと任意で導入できる Worlds SDK サンプルを追加。
+
 ## 1.0.1
 
 - 旧 `.unitypackage` と VPM 版の `ShapeChange.Editor` が重複して Unity 2022 のコンパイルが止まる問題を修正。VPM が旧版の配布ファイル 29 件を既定の配置から移行する。

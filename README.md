@@ -103,7 +103,13 @@ Standard の Opaque 素材だけなら、このパッケージだけで準備で
 
 `Morph_Arms_0.anim` / `Morph_Arms_1.anim` と `Morph_Legs_0.anim` / `Morph_Legs_1.anim` を、それぞれFXの1D Blend Treeの0・1へ設定すると、腕・脚を独立したFloatパラメーターで収納できる。各Clipは該当四肢を「残す」に設定し、`_SCArmMorph` / `_SCLegMorph` のみ操作する。姿勢用の `_FX.anim` にも同じプロパティがあるため、同時使用時はモーフ用レイヤーを後段へ置く等、競合を調整する。Expressions Menu・既存Animatorへの組み込みは手動。膨体の新しい鎮座ポーズを使う場合は、専用複製のポーズClipを更新する。既存の生成済みClipはシェーダー更新だけでは書き換わらない。
 
-## ワールド内の形状変化ギミック
+## ワールドに入室したプレイヤーの形状変化
+
+Worlds SDK のプロジェクトでは、Unity の Package Manager から **World Avatar Projector** サンプルをインポートできます。サンプルは、モードを選んだプレイヤーが着用しているアバターの頂点を、Unity Projector の追加描画で ShapeChange シェーダーへ渡します。アバターへの事前導入や撮影カメラは不要です。モードと対象プレイヤーは参加者間で共有し、本人はミラーで確認できます。
+
+サンプルは PC 版 VRChat の Built-in Render Pipeline 向けです。追加像は単色で、元のアバターの描画も残ります。Projector を拒否する素材や、プレイヤーから見えない Renderer は追加像に含まれません。同じレイヤーの別の参加者と予定範囲が重なる場合は、そのクライアントの追加描画を止めます。メッシュや素材をワールド側にコピーする機能はありません。
+
+## ワールド内に配置したモデルの形状変化
 
 1. ワールドで使用できるHumanoidモデルを `Setup Avatar` で準備し、生成されたPrefabをワールドシーンに置く。Clipのバインド先を保つため、Animatorを準備済みPrefabのルートに置く。
 2. 目的の形状の `ShapeToggle_XX.controller` をルートのAnimatorへ設定する。ワールド側のイベントから `ShapeChange` のBoolを操作する。平面向けの骨姿勢が必要なら `Pose_Plane.anim` も同じ操作で適用する。
