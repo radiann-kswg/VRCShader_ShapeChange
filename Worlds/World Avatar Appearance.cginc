@@ -10,17 +10,14 @@ bool SCWorldClosedMode(float mode)
     return mode < 9 || mode >= 14;
 }
 
-half3 SCWorldColor(float3 source, float3 normal, half3 fallback, bool closedBody)
+half3 SCWorldProjectedColor(float2 frontUV, float2 backUV, float facingDirection, half3 fallback, bool closedBody)
 {
     if (_UdonShapeChangeWorldAppearanceReady < 0.5) return fallback;
-    float2 uv = float2(source.x, source.y - 0.55) / 1.5;
-    float2 frontUV = float2(0.5 - uv.x, 0.5 + uv.y);
-    float2 backUV = float2(0.5 + uv.x, 0.5 + uv.y);
     half4 front = tex2D(_UdonShapeChangeWorldFront, frontUV);
     half4 back = tex2D(_UdonShapeChangeWorldBack, backUV);
-    front *= all(abs(uv) < 0.5);
-    back *= all(abs(uv) < 0.5);
-    half facing = smoothstep(-0.45, 0.45, normal.z);
+    front *= all(abs(frontUV - 0.5) < 0.5);
+    back *= all(abs(backUV - 0.5) < 0.5);
+    half facing = smoothstep(-0.45, 0.45, facingDirection);
     half4 color = lerp(back, front, facing);
     half4 nearbyFront = tex2Dlod(_UdonShapeChangeWorldFront, float4(0.5, frontUV.y, 0, 5));
     half4 nearbyBack = tex2Dlod(_UdonShapeChangeWorldBack, float4(0.5, backUV.y, 0, 5));
@@ -38,6 +35,31 @@ half3 SCWorldColor(float3 source, float3 normal, half3 fallback, bool closedBody
         color += other * (1 - smoothstep(0.025, 0.55, color.a));
     }
     return lerp(fill, saturate(color.rgb / max(color.a, 0.002)), smoothstep(0.025, 0.7, color.a));
+}
+
+half3 SCWorldColor(float3 source, float3 normal, half3 fallback, bool closedBody)
+{
+    float2 uv = float2(source.x, source.y - 0.55) / 1.5;
+    return SCWorldProjectedColor(float2(0.5 - uv.x, 0.5 + uv.y), float2(0.5 + uv.x, 0.5 + uv.y),
+        normal.z, fallback, closedBody);
+}
+
+float2 SCWorldSilhouetteSpan(sampler2D capture, float v)
+{
+    // Use a mip to find narrow clothing or hair between the samples. Leave a
+    // small inset so the fitted surface does not sample the transparent border.
+    const int samples = 24;
+    float2 span = float2(1,0);
+    [loop] for (int i = 0; i < samples; ++i)
+    {
+        float u = (i + 0.5) / samples;
+        if (tex2Dlod(capture, float4(u, v, 0, 2)).a > 0.26)
+            span = float2(min(span.x, u), max(span.y, u));
+    }
+    if (span.x > span.y) return float2(0.39, 0.61);
+    float middle = (span.x + span.y) * 0.5;
+    float halfWidth = max((span.y - span.x) * 0.48, 1.0 / 512.0);
+    return float2(middle - halfWidth, middle + halfWidth);
 }
 
 float SCWorldSegmentDistance(float3 position, float4 start, float4 end)
