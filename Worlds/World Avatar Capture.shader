@@ -14,7 +14,7 @@ Shader "ShapeChange/World Avatar Capture"
     half4 _Color;
     float _Cutoff;
     float4 _UdonShapeChangeWorldOrigin, _UdonShapeChangeWorldRight, _UdonShapeChangeWorldForward;
-    float _UdonShapeChangeWorldClip;
+    float _UdonShapeChangeWorldClip, _UdonShapeChangeWorldCaptureDirection;
 
     struct CapturePixel
     {
@@ -31,6 +31,14 @@ Shader "ShapeChange/World Avatar Capture"
         float3 offset = mul(unity_ObjectToWorld, input.vertex).xyz - _UdonShapeChangeWorldOrigin.xyz;
         output.source = float3(dot(offset, _UdonShapeChangeWorldRight.xyz), offset.y,
             dot(offset, _UdonShapeChangeWorldForward.xyz)) / max(_UdonShapeChangeWorldOrigin.w, 0.1);
+        // Keep the capture and the shell lookup in the same subject coordinates.
+        // The camera still supplies visibility/depth; its viewport no longer sets the UV mapping.
+        if (abs(_UdonShapeChangeWorldCaptureDirection) > 0.5)
+        {
+            float2 ndc = float2(-_UdonShapeChangeWorldCaptureDirection * output.source.x, output.source.y - 0.55) / 0.75;
+            ndc.y *= _ProjectionParams.x;
+            output.position.xy = ndc * output.position.w;
+        }
         return output;
     }
 

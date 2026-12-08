@@ -73,7 +73,7 @@ Shader "ShapeChange/World Avatar Projector"
                 float3 source : TEXCOORD0;
                 float3 normal : TEXCOORD1;
                 float3 sourceNormal : TEXCOORD2;
-                float keep : TEXCOORD3;
+                float3 partData : TEXCOORD3;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -112,14 +112,14 @@ Shader "ShapeChange/World Avatar Projector"
                 float3 axis = abs(normal.y) < 0.9 ? float3(0,1,0) : float3(1,0,0);
                 float4 tangent = float4(normalize(cross(axis, normal)), 1);
                 float4 deformed = float4(output.source, 1);
-                output.keep = 1;
+                output.partData = float3(1, 0, 0);
 
                 // The live skinned vertex supplies the rest position for this pass.
                 // Imported avatar UV channels do not contain ShapeChange's baked weights.
                 if (_UdonShapeChangeWorldClosed > 0.5 && SCWorldClosedMode(_SCMode))
                 {
                     float3 destination;
-                    SCWorldKeptPart(output.source, _SCMode, _SCSize, destination, output.keep);
+                    SCWorldKeptPart(output.source, _SCMode, _SCSize, destination, output.partData);
                     deformed.xyz = destination;
                 }
                 else
@@ -138,7 +138,7 @@ Shader "ShapeChange/World Avatar Projector"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 clip(_ShapeSubjectOrigin.w - 0.1);
-                clip(input.keep - 0.41);
+                SCWorldClipPart(input.partData);
                 if (_ShapeClipSource > 0.5)
                 {
                     // These bounds are in the source frame, before any shape displacement.
@@ -147,7 +147,7 @@ Shader "ShapeChange/World Avatar Projector"
                 }
                 half3 normal = SCNormalize(input.normal, float3(0,1,0));
                 half light = saturate(dot(normal, half3(0.36, 0.86, -0.36)));
-                half3 color = SCWorldColor(input.source, normalize(input.sourceNormal), _Color.rgb);
+                half3 color = SCWorldColor(input.source, normalize(input.sourceNormal), _Color.rgb, false);
                 return half4(color * (0.58 + 0.42 * light), 1);
             }
             ENDCG

@@ -10,7 +10,7 @@ bool SCWorldClosedMode(float mode)
     return mode < 9 || mode >= 14;
 }
 
-half3 SCWorldColor(float3 source, float3 normal, half3 fallback)
+half3 SCWorldColor(float3 source, float3 normal, half3 fallback, bool closedBody)
 {
     if (_UdonShapeChangeWorldAppearanceReady < 0.5) return fallback;
     float2 uv = float2(source.x, source.y - 0.55) / 1.5;
@@ -22,10 +22,22 @@ half3 SCWorldColor(float3 source, float3 normal, half3 fallback)
     back *= all(abs(uv) < 0.5);
     half facing = smoothstep(-0.45, 0.45, normal.z);
     half4 color = lerp(back, front, facing);
+    half4 nearbyFront = tex2Dlod(_UdonShapeChangeWorldFront, float4(0.5, frontUV.y, 0, 5));
+    half4 nearbyBack = tex2Dlod(_UdonShapeChangeWorldBack, float4(0.5, backUV.y, 0, 5));
+    half4 nearby = lerp(nearbyBack, nearbyFront, facing);
+    // A gap at the edge of the recorded silhouette should carry the palette at
+    // the same height instead of exposing the mode's demonstration tint.
     half4 average = tex2Dlod(_UdonShapeChangeWorldFront, float4(0.5, 0.5, 0, 8)) +
         tex2Dlod(_UdonShapeChangeWorldBack, float4(0.5, 0.5, 0, 8));
-    half3 fill = lerp(fallback, saturate(average.rgb / max(average.a, 0.01)), smoothstep(0.02, 0.20, average.a));
-    return lerp(fill, saturate(color.rgb / max(color.a, 0.01)), smoothstep(0.03, 0.75, color.a));
+    half3 fill = lerp(fallback, saturate(average.rgb / max(average.a, 0.002)), smoothstep(0.001, 0.06, average.a));
+    fill = lerp(fill, saturate(nearby.rgb / max(nearby.a, 0.002)), smoothstep(0.008, 0.5, nearby.a));
+    if (!closedBody)
+    {
+        // A visible detail facing away from the camera can still be present in the opposite capture.
+        half4 other = lerp(front, back, facing);
+        color += other * (1 - smoothstep(0.025, 0.55, color.a));
+    }
+    return lerp(fill, saturate(color.rgb / max(color.a, 0.002)), smoothstep(0.025, 0.7, color.a));
 }
 
 float SCWorldSegmentDistance(float3 position, float4 start, float4 end)
@@ -35,10 +47,10 @@ float SCWorldSegmentDistance(float3 position, float4 start, float4 end)
     return length(position - start.xyz - axis * saturate(dot(position - start.xyz, axis) / max(dot(axis, axis), 0.00001)));
 }
 
-void SCWorldKeptPart(float3 source, float mode, float size, out float3 destination, out float keep)
+void SCWorldKeptPart(float3 source, float mode, float size, out float3 destination, out float3 partData)
 {
     destination = source;
-    keep = 0;
+    partData = 0;
     if (mode != 2 && mode != 3 && mode != 5) return;
 
     float3 bodyHalfSize = SCGetShape().bodyHalfSize;
@@ -51,12 +63,13 @@ void SCWorldKeptPart(float3 source, float mode, float size, out float3 destinati
         float3 relative = source - neck.xyz;
         float along = dot(relative, axis);
         float transverse = length(relative - axis * along);
-        keep = smoothstep(-0.024, 0.035, along) * (1 - smoothstep(0.18, 0.30, transverse));
+        float keep = smoothstep(-0.024, 0.035, along) * (1 - smoothstep(0.18, 0.30, transverse));
         if (keep > 0.02)
         {
             float bodyTop = (mode == 3 ? 1.70 : 2.0) * bodyHalfSize.y;
             float headFront = max(0, bodyHalfSize.z - 0.05 * size);
             destination = float3(0, bodyTop, headFront) + relative * (mode == 3 ? 0.84 : 0.72) * size;
+            partData = float3(keep, 1, 1);
             return;
         }
     }
@@ -77,10 +90,20 @@ void SCWorldKeptPart(float3 source, float mode, float size, out float3 destinati
     }
 
     if (closest < 0 || _UdonShapeChangeWorldBones[closest].w < 0.5) return;
-    keep = (1 - smoothstep(0.045, 0.125, distance)) * smoothstep(0.0, 0.065, torso - distance);
+    float limbKeep = (1 - smoothstep(0.045, 0.125, distance)) * smoothstep(0.0, 0.065, torso - distance);
     float side = closest == 3 || closest == 9 ? -1 : 1;
     bool arm = closest < 9;
+    float part = (closest + 3) / 3;
+    partData = float3(limbKeep, part, part * part);
     float3 anchor = arm ? float3(side * 0.91, 1.45, 0.43) : float3(side * 0.35, 0.08, 0.18);
     destination = anchor * bodyHalfSize + (source - _UdonShapeChangeWorldBones[closest].xyz) * (0.53 * size);
+}
+
+void SCWorldClipPart(float3 partData)
+{
+    clip(partData.x - 0.41);
+    // Interpolating two different joint transforms across one triangle stretches
+    // it over the shell. Reject the area where the two part IDs are mixed.
+    clip(0.02 - abs(partData.z - partData.y * partData.y));
 }
 #endif

@@ -32,7 +32,7 @@ Shader "ShapeChange/World Avatar Redraw"
         float2 uv : TEXCOORD0;
         float3 source : TEXCOORD1;
         float3 normal : TEXCOORD2;
-        float keep : TEXCOORD3;
+        float3 partData : TEXCOORD3;
     };
 
     float3 ToSubject(float3 direction)
@@ -64,12 +64,12 @@ Shader "ShapeChange/World Avatar Redraw"
         float3 axis = abs(normal.y) < 0.9 ? float3(0,1,0) : float3(1,0,0);
         float4 tangent = float4(normalize(cross(axis, normal)), 1);
         float4 vertex = float4(source, 1);
-        output.keep = 1;
+        output.partData = float3(1, 0, 0);
 
         if (_UdonShapeChangeWorldClosed > 0.5 && SCWorldClosedMode(_SCMode))
         {
             float3 destination;
-            SCWorldKeptPart(source, _SCMode, _SCSize, destination, output.keep);
+            SCWorldKeptPart(source, _SCMode, _SCSize, destination, output.partData);
             vertex.xyz = destination;
         }
         else
@@ -89,7 +89,7 @@ Shader "ShapeChange/World Avatar Redraw"
     half4 Surface(DrawPixel input)
     {
         clip(_UdonShapeChangeWorldOrigin.w - 0.1);
-        clip(input.keep - 0.41);
+        SCWorldClipPart(input.partData);
         if (_UdonShapeChangeWorldClip > 0.5)
         {
             clip(float3(0.85, 1.30, 0.75) - float3(abs(input.source.x), input.source.y, abs(input.source.z)));

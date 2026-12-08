@@ -9,10 +9,11 @@ struct VolumePixel
     float4 position : SV_POSITION;
     float3 radial : TEXCOORD0;
     float3 local : TEXCOORD1;
+    float2 surface : TEXCOORD2;
     UNITY_VERTEX_OUTPUT_STEREO
 };
 
-float3 WorldVolumePosition(float3 radial)
+float3 WorldVolumePosition(float3 radial, out float2 surface)
 {
     float3 direction = SCRotateFace(radial);
     float3 axes = abs(direction);
@@ -32,6 +33,7 @@ float3 WorldVolumePosition(float3 radial)
             max(_SCThickness, 0.004) * 0.5) * max(_SCSize, 0.05);
     }
 
+    surface = radial.xy / divisor;
     float3 result = direction * halfSize / divisor + float3(0, halfSize.y, 0);
     if (_SCMode == 15) result.xz += float2(0.35, 1) * SCClothWave(result.y, 1);
     return result;
@@ -44,7 +46,7 @@ VolumePixel VolumeVert(VolumeVertex input)
     UNITY_INITIALIZE_OUTPUT(VolumePixel, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
     output.radial = normalize(input.position.xyz);
-    output.local = WorldVolumePosition(output.radial);
+    output.local = WorldVolumePosition(output.radial, output.surface);
     output.position = UnityObjectToClipPos(float4(output.local,1));
     return output;
 }
@@ -58,8 +60,12 @@ half4 VolumeFrag(VolumePixel input) : SV_Target
     normal = SCNormalize(normal, radial);
     half light = lerp(1, 0.65 + 0.35 * saturate(dot(normal, half3(0.30,0.80,0.50))),
         saturate(_UdonShapeChangeWorldNormalBlend));
-    float sourceTop = _SCMode == 2 || _SCMode == 3 || _SCMode == 5 ? clamp(_SCMeasure.x, 0.45, 1.0) : 1.10;
-    float3 source = float3(radial.x * 0.34, (0.5 + radial.y * 0.5) * sourceTop, radial.z * 0.20);
-    // The original front turns onto the cap for Mode 06 through the shared envelope.
-    return half4(SCWorldColor(source, radial, half3(0.30,0.33,0.37)) * light, 1);
+    bool withHead = _SCMode == 2 || _SCMode == 3 || _SCMode == 5;
+    float4 neck = _UdonShapeChangeWorldBones[1];
+    float4 hips = _UdonShapeChangeWorldBones[0];
+    float top = withHead ? (neck.w > 0.5 ? neck.y : _SCMeasure.x) - 0.065 : 1.10;
+    float bottom = withHead ? (hips.w > 0.5 ? hips.y * 0.43 : 0.18) : 0;
+    float2 face = clamp(input.surface, -1, 1);
+    float3 source = float3(face.x * (withHead ? 0.22 : 0.28), lerp(bottom, max(bottom+0.1,top), face.y * 0.5 + 0.5), radial.z * 0.20);
+    return half4(SCWorldColor(source, radial, half3(0.30,0.33,0.37), true) * light, 1);
 }
