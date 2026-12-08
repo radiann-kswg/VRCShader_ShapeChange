@@ -32,6 +32,7 @@ namespace NumberTales.ShapeChange
         private readonly Vector3[] rigPositions = new Vector3[15];
         private readonly Vector4[] bonePositions = new Vector4[15];
         private int appearanceSubject = -1;
+        private int appearanceCapturePhase;
         private float nextAppearanceCapture;
         private const string RedrawProperty = "_UdonShapeChangeWorld";
         private VRCPlayerApi[] players = new VRCPlayerApi[16];
@@ -224,34 +225,40 @@ namespace NumberTales.ShapeChange
             {
                 ClearWorldAppearance();
                 appearanceSubject = subject.playerId;
+                appearanceCamera.SetReplacementShader(sphereCaptureShader, "RenderType");
             }
-            if (Time.time < nextAppearanceCapture) return;
 
-            nextAppearanceCapture = Time.time + 0.08f;
+            // Capture each side on a normal camera frame, then publish the pair.
+            if (appearanceCapturePhase == 2)
+            {
+                appearanceCamera.enabled = false;
+                appearanceCapturePhase = 0;
+                VRCShader.SetGlobalTexture(VRCShader.PropertyToID(RedrawProperty + "Front"), appearanceFront);
+                VRCShader.SetGlobalTexture(VRCShader.PropertyToID(RedrawProperty + "Back"), appearanceBack);
+                VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "AppearanceReady"), 1f);
+            }
+
+            bool front = appearanceCapturePhase == 0;
+            if (front && Time.time < nextAppearanceCapture) return;
+            if (front) nextAppearanceCapture = Time.time + 0.08f;
+
             appearanceCamera.cullingMask = playerMask;
             appearanceCamera.orthographicSize = 0.75f * height;
             appearanceCamera.farClipPlane = 6f * height;
+            appearanceCamera.targetTexture = front ? appearanceFront : appearanceBack;
+            Vector3 facing = front ? forward : -forward;
             Vector3 center = origin + Vector3.up * (0.55f * height);
-            RenderWorldAppearance(center, forward, height, appearanceFront, 1f);
-            RenderWorldAppearance(center, -forward, height, appearanceBack, -1f);
-            VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "CaptureDirection"), 0f);
-            VRCShader.SetGlobalTexture(VRCShader.PropertyToID(RedrawProperty + "Front"), appearanceFront);
-            VRCShader.SetGlobalTexture(VRCShader.PropertyToID(RedrawProperty + "Back"), appearanceBack);
-            VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "AppearanceReady"), 1f);
-        }
-
-        private void RenderWorldAppearance(Vector3 center, Vector3 facing, float height, RenderTexture target, float direction)
-        {
-            appearanceCamera.targetTexture = target;
             appearanceCamera.transform.SetPositionAndRotation(center + facing * (3f * height),
                 Quaternion.LookRotation(-facing, Vector3.up));
-            VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "CaptureDirection"), direction);
-            appearanceCamera.RenderWithShader(sphereCaptureShader, "RenderType");
+            appearanceCamera.enabled = true;
+            appearanceCapturePhase++;
         }
 
         private void ClearWorldAppearance()
         {
             if (!Utilities.IsValid(appearanceCamera)) return;
+            appearanceCamera.enabled = false;
+            appearanceCapturePhase = 0;
             VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "AppearanceReady"), 0f);
             VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "Closed"), 0f);
             appearanceSubject = -1;
