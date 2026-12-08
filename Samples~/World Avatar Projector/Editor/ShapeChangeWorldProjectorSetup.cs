@@ -36,10 +36,12 @@ namespace NumberTales.ShapeChange
 
             var shader = Shader.Find("ShapeChange/World Avatar Projector");
             var redrawShader = Shader.Find("ShapeChange/World Avatar Redraw");
-            var screenShader = Shader.Find("Unlit/Texture");
+            var screenShader = Shader.Find("ShapeChange/World Avatar Display");
+            var captureShader = Shader.Find("ShapeChange/World Avatar Capture");
             var mirrorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MirrorPrefab);
             var reflection = mirrorPrefab ? mirrorPrefab.GetComponent<VRCMirrorReflection>() : null;
-            if (!shader || !shader.isSupported || !redrawShader || !redrawShader.isSupported || !screenShader || !reflection ||
+            if (!shader || !shader.isSupported || !redrawShader || !redrawShader.isSupported ||
+                !screenShader || !captureShader || !reflection ||
                 new SerializedObject(reflection).FindProperty("m_ReflectLayers") == null)
             {
                 EditorUtility.DisplayDialog(UndoName, "The package shader and the Worlds SDK VRCMirror sample are required.", "OK");
@@ -78,7 +80,7 @@ namespace NumberTales.ShapeChange
             controller.localProjector = AddProjector(root.transform, "Local Mirror Projector", LocalMirrorMask, material);
             controller.mirror = mirror;
             controller.projectorMaterial = material;
-            InstallRedraw(controller, redrawShader, screenShader);
+            InstallRedraw(controller, redrawShader, screenShader, captureShader);
             UdonSharpEditorUtility.CopyProxyToUdon(controller);
 
             for (int mode = 0; mode < ShapeChangeWorldProjector.ModeCount; mode++)
@@ -93,9 +95,14 @@ namespace NumberTales.ShapeChange
             Undo.CollapseUndoOperations(undoGroup);
         }
 
-        private static void InstallRedraw(ShapeChangeWorldProjector controller, Shader shader, Shader screenShader)
+        private static void InstallRedraw(ShapeChangeWorldProjector controller, Shader shader, Shader screenShader, Shader captureShader)
         {
-            var texture = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32) { name = "ShapeChange Color View" };
+            var texture = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32)
+            {
+                name = "ShapeChange Color View",
+                useMipMap = true,
+                autoGenerateMips = true
+            };
             AssetDatabase.CreateAsset(texture, AssetDatabase.GenerateUniqueAssetPath("Assets/ShapeChange Color View.renderTexture"));
             var material = new Material(screenShader) { name = "ShapeChange Color View", mainTexture = texture };
             AssetDatabase.CreateAsset(material, AssetDatabase.GenerateUniqueAssetPath("Assets/ShapeChange Color View.mat"));
@@ -126,9 +133,24 @@ namespace NumberTales.ShapeChange
             display.GetComponent<MeshRenderer>().sharedMaterial = material;
             display.SetActive(false);
 
+            var sphereMaterial = new Material(material) { name = "ShapeChange Closed Sphere" };
+            sphereMaterial.SetFloat("_WorldSphere", 1f);
+            AssetDatabase.CreateAsset(sphereMaterial, AssetDatabase.GenerateUniqueAssetPath("Assets/ShapeChange Closed Sphere.mat"));
+            var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            sphere.name = "Avatar Closed Sphere";
+            sphere.transform.SetParent(controller.transform, false);
+            Undo.RegisterCreatedObjectUndo(sphere, UndoName);
+            Undo.DestroyObjectImmediate(sphere.GetComponent<Collider>());
+            var renderer = sphere.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = sphereMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            sphere.SetActive(false);
+
             controller.redrawCamera = camera;
             controller.redrawShader = shader;
             controller.redrawDisplay = display;
+            controller.redrawSphere = sphere.transform;
+            controller.sphereCaptureShader = captureShader;
         }
 
         private static Transform InstallMirror(GameObject prefab, Transform root)

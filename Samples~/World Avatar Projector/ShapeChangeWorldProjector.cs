@@ -18,11 +18,14 @@ namespace NumberTales.ShapeChange
         public Camera redrawCamera;
         public Shader redrawShader;
         public GameObject redrawDisplay;
+        public Transform redrawSphere;
+        public Shader sphereCaptureShader;
 
         [UdonSynced] private int selectedPlayer = -1;
         [UdonSynced] private int selectedMode = -1;
         private bool configured;
         private bool redrawConfigured;
+        private bool capturingSphere;
         private const string RedrawProperty = "_UdonShapeChangeWorld";
         private VRCPlayerApi[] players = new VRCPlayerApi[16];
 
@@ -32,7 +35,7 @@ namespace NumberTales.ShapeChange
                 Utilities.IsValid(mirror) && Utilities.IsValid(projectorMaterial);
             redrawConfigured = Utilities.IsValid(redrawCamera) && Utilities.IsValid(redrawShader) &&
                 Utilities.IsValid(redrawDisplay);
-            SetVisible(false, false);
+            SetVisible(false, false, false);
             if (!configured)
             {
                 Debug.LogError("World Avatar Projector requires two Projectors, a mirror and one dedicated material.");
@@ -101,7 +104,7 @@ namespace NumberTales.ShapeChange
 
         private void OnDisable()
         {
-            SetVisible(false, false);
+            SetVisible(false, false, false);
         }
 
         public override void PostLateUpdate()
@@ -111,7 +114,7 @@ namespace NumberTales.ShapeChange
             VRCPlayerApi subject = VRCPlayerApi.GetPlayerById(selectedPlayer);
             if (!Utilities.IsValid(subject))
             {
-                SetVisible(false, false);
+                SetVisible(false, false, false);
                 return;
             }
 
@@ -123,7 +126,7 @@ namespace NumberTales.ShapeChange
             bool clipSharedLayer = !subject.isLocal && VRCPlayerApi.GetPlayerCount() != 2;
             if (!(height >= 0.1f) || (clipSharedLayer && SharesSource(origin, height, right, forward)))
             {
-                SetVisible(false, false);
+                SetVisible(false, false, false);
                 return;
             }
 
@@ -134,12 +137,21 @@ namespace NumberTales.ShapeChange
             projectorMaterial.SetFloat("_ShapeClipSource", clipSharedLayer ? 1f : 0f);
             projectorMaterial.SetVector("_ShapeSubjectRight", right);
             projectorMaterial.SetVector("_ShapeSubjectForward", forward);
-            projectorMaterial.SetVector("_ShapeViewOffset", mirror.right * (0.66f * height));
-            SetVisible(subject.isLocal, !subject.isLocal);
+            Vector3 displayOffset = mirror.right * (0.66f * height);
+            projectorMaterial.SetVector("_ShapeViewOffset", displayOffset);
+            bool sphere = UsesClosedSphere();
+            if (sphere)
+            {
+                float radius = 0.35f * 0.62f * height * Mathf.Max(0.05f, projectorMaterial.GetFloat("_SCSize"));
+                redrawSphere.SetPositionAndRotation(origin + displayOffset + Vector3.up * radius,
+                    Quaternion.LookRotation(forward, Vector3.up));
+                redrawSphere.localScale = Vector3.one * (radius * 2f);
+            }
+            SetVisible(subject.isLocal, !subject.isLocal, sphere);
             if (redrawConfigured)
             {
                 redrawCamera.cullingMask = subject.isLocal ? 1 << 18 : 1 << 9;
-                redrawCamera.orthographicSize = 1.15f * height;
+                redrawCamera.orthographicSize = (sphere ? 0.66f : 1.15f) * height;
                 redrawCamera.farClipPlane = 6f * height;
                 Vector3 framing = origin + Vector3.up * (0.55f * height);
                 Vector3 view = forward * 3f;
@@ -202,12 +214,20 @@ namespace NumberTales.ShapeChange
         {
             if (selectedMode < 0)
             {
-                SetVisible(false, false);
+                SetVisible(false, false, false);
                 return;
             }
 
             projectorMaterial.SetFloat("_SCMode", selectedMode);
             if (!redrawConfigured) return;
+            bool sphere = UsesClosedSphere();
+            if (sphere != capturingSphere)
+            {
+                redrawCamera.SetReplacementShader(sphere ? sphereCaptureShader : redrawShader, "RenderType");
+                capturingSphere = sphere;
+            }
+            redrawCamera.backgroundColor = sphere ? Color.clear : new Color(0.095f, 0.078f, 0.068f);
+            VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "SphereActive"), sphere ? 1f : 0f);
             VRCShader.SetGlobalFloat(VRCShader.PropertyToID(RedrawProperty + "Mode"), selectedMode);
             VRCShader.SetGlobalVector(VRCShader.PropertyToID(RedrawProperty + "BoxAspect"), projectorMaterial.GetVector("_SCBoxAspect"));
             foreach (string parameter in redrawParameters)
@@ -224,12 +244,22 @@ namespace NumberTales.ShapeChange
             "PanelBottom", "BodyBase", "FaceStart", "FaceCoverage"
         };
 
-        private void SetVisible(bool showLocal, bool showRemote)
+        private bool UsesClosedSphere()
         {
-            if (Utilities.IsValid(localProjector) && localProjector.gameObject.activeSelf != showLocal)
-                localProjector.gameObject.SetActive(showLocal);
-            if (Utilities.IsValid(remoteProjector) && remoteProjector.gameObject.activeSelf != showRemote)
-                remoteProjector.gameObject.SetActive(showRemote);
+            return selectedMode == 4 && redrawConfigured && Utilities.IsValid(redrawSphere) &&
+                Utilities.IsValid(sphereCaptureShader);
+        }
+
+        private void SetVisible(bool showLocal, bool showRemote, bool showSphere)
+        {
+            bool localProjection = showLocal && !showSphere;
+            bool remoteProjection = showRemote && !showSphere;
+            if (Utilities.IsValid(localProjector) && localProjector.gameObject.activeSelf != localProjection)
+                localProjector.gameObject.SetActive(localProjection);
+            if (Utilities.IsValid(remoteProjector) && remoteProjector.gameObject.activeSelf != remoteProjection)
+                remoteProjector.gameObject.SetActive(remoteProjection);
+            if (Utilities.IsValid(redrawSphere) && redrawSphere.gameObject.activeSelf != showSphere)
+                redrawSphere.gameObject.SetActive(showSphere);
             if (redrawConfigured)
             {
                 bool visible = showLocal || showRemote;
