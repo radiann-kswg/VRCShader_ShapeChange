@@ -1,6 +1,8 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UdonSharp;
+using UdonSharp.Compiler;
 using UdonSharpEditor;
 using VRC.SDK3.Components;
 
@@ -39,6 +41,22 @@ namespace NumberTales.ShapeChange
                 new SerializedObject(reflection).FindProperty("m_ReflectLayers") == null)
             {
                 EditorUtility.DisplayDialog(UndoName, "The package shader and the Worlds SDK VRCMirror sample are required.", "OK");
+                return;
+            }
+
+            var controllerProgram = UdonSharpProgramAsset.GetProgramAssetForClass(typeof(ShapeChangeWorldProjector));
+            var buttonProgram = UdonSharpProgramAsset.GetProgramAssetForClass(typeof(ShapeChangeWorldModeButton));
+            if (!controllerProgram || !buttonProgram)
+            {
+                EditorUtility.DisplayDialog(UndoName, "Import the Udon program assets from the World Avatar Projector sample.", "OK");
+                return;
+            }
+
+            if (controllerProgram.GetRealProgram() == null || buttonProgram.GetRealProgram() == null)
+                UdonSharpCompilerV1.CompileSync();
+            if (controllerProgram.GetRealProgram() == null || buttonProgram.GetRealProgram() == null)
+            {
+                EditorUtility.DisplayDialog(UndoName, "The sample Udon programs did not compile. Check the Unity Console.", "OK");
                 return;
             }
 
