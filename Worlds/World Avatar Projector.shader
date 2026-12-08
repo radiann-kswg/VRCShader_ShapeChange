@@ -7,6 +7,7 @@ Shader "ShapeChange/World Avatar Projector"
         [HideInInspector] _ShapeSubjectRight ("Subject right", Vector) = (1,0,0,0)
         [HideInInspector] _ShapeSubjectForward ("Subject forward", Vector) = (0,0,1,0)
         [HideInInspector] _ShapeViewOffset ("World display offset", Vector) = (0,0,0,0)
+        [HideInInspector] _ShapeDisplayScale ("Display scale", Float) = 0.62
         [HideInInspector] _SCEnabled ("Shape enabled", Float) = 1
         [HideInInspector] _SCReady ("Shape ready", Float) = 1
         [HideInInspector] _SCAmount ("Shape amount", Float) = 1
@@ -24,6 +25,7 @@ Shader "ShapeChange/World Avatar Projector"
         [HideInInspector] _SCFaceCoverage ("Face coverage", Float) = 0.4
         _SCSize ("Size", Float) = 1
         _SCNormalBlend ("Deformation normals", Float) = 1
+        [HideInInspector] _ShapeDeformNormals ("Internal deformation normals", Float) = 1
         _SCBoxAspect ("Box width / height / depth", Vector) = (1,1,1,0)
         _SCInflation ("Inflation", Float) = 1.3
         _SCThickness ("Thickness", Float) = 0.025
@@ -48,10 +50,13 @@ Shader "ShapeChange/World Avatar Projector"
             #pragma target 3.5
             #pragma multi_compile_instancing
             #include "UnityCG.cginc"
+            #define _SCNormalBlend _ShapeDeformNormals
             #include "Packages/net.numbertales-radiann.shapechange/ShapeChange.hlsl"
+            #undef _SCNormalBlend
 
             float4 _ShapeSubjectOrigin, _ShapeSubjectRight, _ShapeSubjectForward, _ShapeViewOffset;
             half4 _Color;
+            float _SCNormalBlend, _ShapeDisplayScale;
 
             struct VertexInput
             {
@@ -98,6 +103,7 @@ Shader "ShapeChange/World Avatar Projector"
                 float3 worldPosition = mul(unity_ObjectToWorld, input.vertex).xyz;
                 output.source = SubjectCoordinates(worldPosition - _ShapeSubjectOrigin.xyz) / height;
                 float3 normal = SCNormalize(SubjectCoordinates(UnityObjectToWorldNormal(input.normal)), float3(0,1,0));
+                float3 sourceNormal = normal;
                 float3 axis = abs(normal.y) < 0.9 ? float3(0,1,0) : float3(1,0,0);
                 float4 tangent = float4(normalize(cross(axis, normal)), 1);
                 float4 deformed = float4(output.source, 1);
@@ -107,9 +113,9 @@ Shader "ShapeChange/World Avatar Projector"
                 SCDeform(deformed, normal, tangent, output.source.xy, float2(output.source.z, 0),
                     float2(0,0), EncodeNormal(normal), float3(0,0,0), float3(0,0,0), float3(0,0,0), 0);
                 float3 destination = _ShapeSubjectOrigin.xyz + _ShapeViewOffset.xyz
-                    + height * WorldCoordinates(deformed.xyz);
+                    + (height * _ShapeDisplayScale) * WorldCoordinates(deformed.xyz);
                 output.position = UnityWorldToClipPos(destination);
-                output.normal = WorldCoordinates(normal);
+                output.normal = WorldCoordinates(SCNormalize(lerp(sourceNormal, normal, saturate(_SCNormalBlend)), normal));
                 return output;
             }
 

@@ -113,7 +113,7 @@ namespace NumberTales.ShapeChange
             projectorMaterial.SetVector("_ShapeSubjectOrigin", new Vector4(origin.x, origin.y, origin.z, height));
             projectorMaterial.SetVector("_ShapeSubjectRight", right);
             projectorMaterial.SetVector("_ShapeSubjectForward", forward);
-            projectorMaterial.SetVector("_ShapeViewOffset", mirror.right * (0.93f * height));
+            projectorMaterial.SetVector("_ShapeViewOffset", mirror.right * (0.66f * height));
             SetVisible(subject.isLocal, !subject.isLocal);
         }
 

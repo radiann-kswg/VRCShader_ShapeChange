@@ -82,7 +82,8 @@ namespace NumberTales.ShapeChange
             PrefabUtility.RecordPrefabInstancePropertyModifications(mirror);
             PrefabUtility.RecordPrefabInstancePropertyModifications(mirror.transform);
             var settings = new SerializedObject(mirror.GetComponent<VRCMirrorReflection>());
-            settings.FindProperty("m_ReflectLayers").intValue = RemoteAvatarMask | LocalMirrorMask;
+            // Include the Projector GameObject layer in the mirror camera.
+            settings.FindProperty("m_ReflectLayers").intValue = RemoteAvatarMask | LocalMirrorMask | 1;
             settings.ApplyModifiedProperties();
             var collider = mirror.GetComponent<Collider>();
             if (collider)
