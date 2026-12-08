@@ -259,6 +259,15 @@ namespace ShapeChange
                         EditorGUIUtility.PingObject(AssetDatabase.LoadMainAssetAtPath(path));
                         ShowNotification(new GUIContent("On / Off Controller を作成しました"));
                     });
+#if SHAPECHANGE_VRCSDK_AVATARS
+                using (new EditorGUI.DisabledScope(!ShapeChangeAvatarExpressions.CanInstall(preview)))
+                    if (GUILayout.Button("現在の形状を Expressions Menu に追加"))
+                        PreviewAction(()=>
+                        {
+                            ShapeChangeAvatarExpressions.Install(preview, mode);
+                            ShowNotification(new GUIContent("複製の Expressions Menu に追加しました"));
+                        });
+#endif
             }
             if (!string.IsNullOrEmpty(previewError)) EditorGUILayout.HelpBox(previewError,MessageType.Error);
         }

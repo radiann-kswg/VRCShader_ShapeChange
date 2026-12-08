@@ -17,9 +17,30 @@ namespace ShapeChange
     {
         const string Descriptor = "VRC.SDK3.Avatars.Components.VRCAvatarDescriptor";
         const string MergeAnimator = "nadena.dev.modular_avatar.core.ModularAvatarMergeAnimator";
+        internal const string ToggleParameter = "ShapeChange";
         static readonly Regex Slot = new Regex(@"^m_Materials\.Array\.data\[(\d+)\]$");
 
         public static string CreateToggleController(GameObject root, int mode)
+        {
+            string folder = PreparedFolder(root, mode);
+            string path=AssetDatabase.GenerateUniqueAssetPath(folder+"/ShapeToggle_"+mode.ToString("D2")+".controller");
+            try
+            {
+                var controller=AnimatorController.CreateAnimatorControllerAtPath(path);
+                controller.AddParameter(ToggleParameter, AnimatorControllerParameterType.Bool);
+                AddToggleStates(controller, controller.layers[0].stateMachine, root, mode);
+                EditorUtility.SetDirty(controller);
+                AssetDatabase.SaveAssetIfDirty(controller);
+                return path;
+            }
+            catch
+            {
+                if(AssetDatabase.LoadMainAssetAtPath(path))AssetDatabase.DeleteAsset(path);
+                throw;
+            }
+        }
+
+        internal static string PreparedFolder(GameObject root, int mode)
         {
             if(!root || mode<0 || mode>=ShapeChangeSetup.Modes.Length)
                 throw new ArgumentException("セットアップ済みの複製と形状を指定してください。");
@@ -27,8 +48,11 @@ namespace ShapeChange
             var assetPath=material?AssetDatabase.GetAssetPath(material):"";
             if(!assetPath.StartsWith(ShapeChangeSetup.Folder+"/Generated/",StringComparison.Ordinal))
                 throw new InvalidOperationException("Setup Avatarで作った複製を選んでください。");
-            string folder=Path.GetDirectoryName(assetPath).Replace('\\','/');
-            string path=AssetDatabase.GenerateUniqueAssetPath(folder+"/ShapeToggle_"+mode.ToString("D2")+".controller");
+            return Path.GetDirectoryName(assetPath).Replace('\\','/');
+        }
+
+        internal static void AddToggleStates(AnimatorController controller, AnimatorStateMachine machine, GameObject root, int mode)
+        {
             var offClip=new AnimationClip{name="Off"};
             var onClip=new AnimationClip{name="On"};
             try
@@ -37,11 +61,8 @@ namespace ShapeChange
                 ShapeChangeSetup.WriteShapeCurves(root,onClip,mode,1,true);
                 if(AnimationUtility.GetCurveBindings(onClip).Length==0)
                     throw new InvalidOperationException("変形用のRendererが見つかりません。");
-                var controller=AnimatorController.CreateAnimatorControllerAtPath(path);
-                controller.AddParameter("ShapeChange",AnimatorControllerParameterType.Bool);
                 AssetDatabase.AddObjectToAsset(offClip,controller);
                 AssetDatabase.AddObjectToAsset(onClip,controller);
-                var machine=controller.layers[0].stateMachine;
                 var off=machine.AddState("Off");
                 var on=machine.AddState("On");
                 off.motion=offClip;on.motion=onClip;
@@ -49,13 +70,9 @@ namespace ShapeChange
                 machine.defaultState=off;
                 Connect(off,on,AnimatorConditionMode.If);
                 Connect(on,off,AnimatorConditionMode.IfNot);
-                EditorUtility.SetDirty(controller);
-                AssetDatabase.SaveAssetIfDirty(controller);
-                return path;
             }
             catch
             {
-                if(AssetDatabase.LoadMainAssetAtPath(path))AssetDatabase.DeleteAsset(path);
                 if(offClip && !EditorUtility.IsPersistent(offClip))Object.DestroyImmediate(offClip);
                 if(onClip && !EditorUtility.IsPersistent(onClip))Object.DestroyImmediate(onClip);
                 throw;
@@ -67,7 +84,7 @@ namespace ShapeChange
                 transition.hasExitTime=false;
                 transition.hasFixedDuration=true;
                 transition.duration=.25f;
-                transition.AddCondition(condition,0,"ShapeChange");
+                transition.AddCondition(condition,0,ToggleParameter);
             }
         }
 

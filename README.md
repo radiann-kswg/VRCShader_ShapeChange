@@ -91,7 +91,9 @@ Standard の Opaque 素材だけなら、このパッケージだけで準備で
 
 セットアップ済みの複製を選び、使用する形状を表示して「現在の形状の On / Off Controller を作成」を実行すると、`ShapeToggle_XX.controller` を保存する。操作パラメータは `ShapeChange`（Bool、初期値Off）。OffとOnで同じ形状番号を使い、変形量を0と1の間で0.25秒かけて補間する。
 
-アバターでは生成したステートと遷移をFXへ組み込み、Expression Parametersに `ShapeChange` をBoolで追加する。Expressions Menuに同名パラメータを操作するToggleを設定する。既存のFX・Expressionsはセットアップ時の設定を確認してから統合する。
+Avatars SDK を入れたプロジェクトでは、シーン内のセットアップ済み複製を選んで **現在の形状を Expressions Menu に追加** を押すと、表示中の形状を切り替えるトグルが作られます。既存の FX、Expression Parameters、Expressions Menu は複製してから設定を追加し、複製アバターに割り当てます。ShapeChange は同期 Bool で、初期値はオフです。既存の ShapeChange 制御と重複する場合やメニュー・同期パラメーター枠が足りない場合は、調整が必要な項目を表示します。
+
+生成したコントローラーを手動で統合する場合は、ステートと遷移を FX に組み込み、Expression Parameters と Expressions Menu に同じ ShapeChange Bool のトグルを設定します。
 
 平面向けは `Pose_Plane.anim` をActionレイヤー等へ、`Pose_Plane_FX.anim` をFXへ同時に組み込む。材質だけを変えても骨姿勢は変わらない。古い複製の姿勢Clipは「倍率・姿勢を更新してポーズClipを保存」で追加できる。既存ControllerやExpressions Menuへの組み込みは手動。
 
