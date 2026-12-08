@@ -54,6 +54,7 @@ Shader "ShapeChange/World Avatar Projector"
             #define _SCNormalBlend _ShapeDeformNormals
             #include "Packages/net.numbertales-radiann.shapechange/ShapeChange.hlsl"
             #undef _SCNormalBlend
+            #include "World Avatar Appearance.cginc"
 
             float4 _ShapeSubjectOrigin, _ShapeSubjectRight, _ShapeSubjectForward, _ShapeViewOffset;
             half4 _Color;
@@ -71,6 +72,8 @@ Shader "ShapeChange/World Avatar Projector"
                 float4 position : SV_POSITION;
                 float3 source : TEXCOORD0;
                 float3 normal : TEXCOORD1;
+                float3 sourceNormal : TEXCOORD2;
+                float keep : TEXCOORD3;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -105,14 +108,25 @@ Shader "ShapeChange/World Avatar Projector"
                 output.source = SubjectCoordinates(worldPosition - _ShapeSubjectOrigin.xyz) / height;
                 float3 normal = SCNormalize(SubjectCoordinates(UnityObjectToWorldNormal(input.normal)), float3(0,1,0));
                 float3 sourceNormal = normal;
+                output.sourceNormal = sourceNormal;
                 float3 axis = abs(normal.y) < 0.9 ? float3(0,1,0) : float3(1,0,0);
                 float4 tangent = float4(normalize(cross(axis, normal)), 1);
                 float4 deformed = float4(output.source, 1);
+                output.keep = 1;
 
                 // The live skinned vertex supplies the rest position for this pass.
                 // Imported avatar UV channels do not contain ShapeChange's baked weights.
-                SCDeform(deformed, normal, tangent, output.source.xy, float2(output.source.z, 0),
-                    float2(0,0), EncodeNormal(normal), float3(0,0,0), float3(0,0,0), float3(0,0,0), 0);
+                if (_UdonShapeChangeWorldClosed > 0.5 && SCWorldClosedMode(_SCMode))
+                {
+                    float3 destination;
+                    SCWorldKeptPart(output.source, _SCMode, _SCSize, destination, output.keep);
+                    deformed.xyz = destination;
+                }
+                else
+                {
+                    SCDeform(deformed, normal, tangent, output.source.xy, float2(output.source.z, 0),
+                        float2(0,0), EncodeNormal(normal), float3(0,0,0), float3(0,0,0), float3(0,0,0), 0);
+                }
                 float3 destination = _ShapeSubjectOrigin.xyz + _ShapeViewOffset.xyz
                     + (height * _ShapeDisplayScale) * WorldCoordinates(deformed.xyz);
                 output.position = UnityWorldToClipPos(destination);
@@ -124,6 +138,7 @@ Shader "ShapeChange/World Avatar Projector"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 clip(_ShapeSubjectOrigin.w - 0.1);
+                clip(input.keep - 0.41);
                 if (_ShapeClipSource > 0.5)
                 {
                     // These bounds are in the source frame, before any shape displacement.
@@ -132,7 +147,8 @@ Shader "ShapeChange/World Avatar Projector"
                 }
                 half3 normal = SCNormalize(input.normal, float3(0,1,0));
                 half light = saturate(dot(normal, half3(0.36, 0.86, -0.36)));
-                return half4(_Color.rgb * (0.45 + 0.55 * light), 1);
+                half3 color = SCWorldColor(input.source, normalize(input.sourceNormal), _Color.rgb);
+                return half4(color * (0.58 + 0.42 * light), 1);
             }
             ENDCG
         }

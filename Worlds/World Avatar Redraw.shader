@@ -8,56 +8,16 @@ Shader "ShapeChange/World Avatar Redraw"
     }
 
     CGINCLUDE
-    #include "UnityCG.cginc"
-    #define _SCMode _UdonShapeChangeWorldMode
-    #define _SCSize _UdonShapeChangeWorldSize
-    #define _SCBoxAspect _UdonShapeChangeWorldBoxAspect
-    #define _SCInflation _UdonShapeChangeWorldInflation
-    #define _SCThickness _UdonShapeChangeWorldThickness
-    #define _SCLayer _UdonShapeChangeWorldLayer
-    #define _SCPressSpread _UdonShapeChangeWorldPressSpread
-    #define _SCPanelWidth _UdonShapeChangeWorldPanelWidth
-    #define _SCClothBend _UdonShapeChangeWorldClothBend
-    #define _SCSmoothEnvelope _UdonShapeChangeWorldSmoothEnvelope
-    #define _SCAmount _UdonShapeChangeWorldAmount
-    #define _SCEnabled _UdonShapeChangeWorldEnabled
-    #define _SCReady _UdonShapeChangeWorldReady
-    #define _SCUpright _UdonShapeChangeWorldUpright
-    #define _SCPreserveSurface _UdonShapeChangeWorldPreserveSurface
-    #define _SCSurfaceFollow _UdonShapeChangeWorldSurfaceFollow
-    #define _SCHeadFront _UdonShapeChangeWorldHeadFront
-    #define _SCPanelBottom _UdonShapeChangeWorldPanelBottom
-    #define _SCBodyBase _UdonShapeChangeWorldBodyBase
-    #define _SCFaceStart _UdonShapeChangeWorldFaceStart
-    #define _SCFaceCoverage _UdonShapeChangeWorldFaceCoverage
-    #define _SCFrame _UdonShapeChangeWorldFrame
-    #define _SCMeasure _UdonShapeChangeWorldMeasure
-    #define _SCHead _UdonShapeChangeWorldHead
-    #define _SCNormalBlend _UdonShapeChangeWorldInternalNormalBlend
-    #define _SCPanelProfile _UdonShapeChangeWorldPanelProfile
-    #define _SCProxy _UdonShapeChangeWorldProxy
-    #define _SCUseProxy _UdonShapeChangeWorldUseProxy
-    #define _SCSeated _UdonShapeChangeWorldSeated
-    #define _SCRigReady _UdonShapeChangeWorldRigReady
-    #define _SCFaceSize _UdonShapeChangeWorldFaceSize
-    #define _SCAccessory _UdonShapeChangeWorldAccessory
-    #define _SCAppendage _UdonShapeChangeWorldAppendage
-    #define _SCArms _UdonShapeChangeWorldArms
-    #define _SCLegs _UdonShapeChangeWorldLegs
-    #define _SCArmMorph _UdonShapeChangeWorldArmMorph
-    #define _SCLegMorph _UdonShapeChangeWorldLegMorph
-    #define _SCArmL _UdonShapeChangeWorldArmL
-    #define _SCArmR _UdonShapeChangeWorldArmR
-    #define _SCLegL _UdonShapeChangeWorldLegL
-    #define _SCLegR _UdonShapeChangeWorldLegR
-    #include "Packages/net.numbertales-radiann.shapechange/ShapeChange.hlsl"
+    #include "World Avatar Shape Uniforms.cginc"
 
+    float _UdonShapeChangeWorldNormalBlend;
     sampler2D _MainTex;
     float4 _MainTex_ST;
     half4 _Color;
     float _Cutoff;
     float4 _UdonShapeChangeWorldOrigin, _UdonShapeChangeWorldRight, _UdonShapeChangeWorldForward;
-    float _UdonShapeChangeWorldClip, _UdonShapeChangeWorldNormalBlend;
+    float _UdonShapeChangeWorldClip;
+    float4 _UdonShapeChangeWorldDisplay;
 
     struct DrawVertex
     {
@@ -72,6 +32,7 @@ Shader "ShapeChange/World Avatar Redraw"
         float2 uv : TEXCOORD0;
         float3 source : TEXCOORD1;
         float3 normal : TEXCOORD2;
+        float keep : TEXCOORD3;
     };
 
     float3 ToSubject(float3 direction)
@@ -103,11 +64,22 @@ Shader "ShapeChange/World Avatar Redraw"
         float3 axis = abs(normal.y) < 0.9 ? float3(0,1,0) : float3(1,0,0);
         float4 tangent = float4(normalize(cross(axis, normal)), 1);
         float4 vertex = float4(source, 1);
+        output.keep = 1;
 
-        // Use the skinned position to deform, and keep the source UV for texture sampling.
-        SCDeform(vertex, normal, tangent, source.xy, float2(source.z,0), float2(0,0), EncodeNormal(normal),
-            float3(0,0,0), float3(0,0,0), float3(0,0,0), 0);
-        output.position = UnityWorldToClipPos(_UdonShapeChangeWorldOrigin.xyz + height * ToWorld(vertex.xyz));
+        if (_UdonShapeChangeWorldClosed > 0.5 && SCWorldClosedMode(_SCMode))
+        {
+            float3 destination;
+            SCWorldKeptPart(source, _SCMode, _SCSize, destination, output.keep);
+            vertex.xyz = destination;
+        }
+        else
+        {
+            SCDeform(vertex, normal, tangent, source.xy, float2(source.z,0), float2(0,0), EncodeNormal(normal),
+                float3(0,0,0), float3(0,0,0), float3(0,0,0), 0);
+        }
+        float scale = _UdonShapeChangeWorldDisplay.w > 0 ? _UdonShapeChangeWorldDisplay.w : 1;
+        output.position = UnityWorldToClipPos(_UdonShapeChangeWorldOrigin.xyz + _UdonShapeChangeWorldDisplay.xyz +
+            height * scale * ToWorld(vertex.xyz));
         output.source = source;
         output.uv = TRANSFORM_TEX(input.uv, _MainTex);
         output.normal = SCNormalize(lerp(sourceNormal, normal, saturate(_UdonShapeChangeWorldNormalBlend)), sourceNormal);
@@ -117,6 +89,7 @@ Shader "ShapeChange/World Avatar Redraw"
     half4 Surface(DrawPixel input)
     {
         clip(_UdonShapeChangeWorldOrigin.w - 0.1);
+        clip(input.keep - 0.41);
         if (_UdonShapeChangeWorldClip > 0.5)
         {
             clip(float3(0.85, 1.30, 0.75) - float3(abs(input.source.x), input.source.y, abs(input.source.z)));
@@ -147,6 +120,21 @@ Shader "ShapeChange/World Avatar Redraw"
         return half4(color.rgb, 1);
     }
     ENDCG
+
+    SubShader
+    {
+        Tags { "RenderType"="ShapeChangeClosedSurface" "DisableBatching"="True" }
+        Pass
+        {
+            CGPROGRAM
+            #pragma target 3.5
+            #pragma vertex VolumeVert
+            #pragma fragment VolumeFrag
+            #pragma multi_compile_instancing
+            #include "World Avatar Volume.cginc"
+            ENDCG
+        }
+    }
 
     SubShader
     {

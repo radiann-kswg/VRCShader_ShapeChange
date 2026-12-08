@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -38,10 +40,11 @@ namespace NumberTales.ShapeChange
             var redrawShader = Shader.Find("ShapeChange/World Avatar Redraw");
             var screenShader = Shader.Find("ShapeChange/World Avatar Display");
             var captureShader = Shader.Find("ShapeChange/World Avatar Capture");
+            var volumeShader = Shader.Find("ShapeChange/World Avatar Volume");
             var mirrorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MirrorPrefab);
             var reflection = mirrorPrefab ? mirrorPrefab.GetComponent<VRCMirrorReflection>() : null;
             if (!shader || !shader.isSupported || !redrawShader || !redrawShader.isSupported ||
-                !screenShader || !captureShader || !reflection ||
+                !screenShader || !captureShader || !volumeShader || !reflection ||
                 new SerializedObject(reflection).FindProperty("m_ReflectLayers") == null)
             {
                 EditorUtility.DisplayDialog(UndoName, "The package shader and the Worlds SDK VRCMirror sample are required.", "OK");
@@ -80,7 +83,7 @@ namespace NumberTales.ShapeChange
             controller.localProjector = AddProjector(root.transform, "Local Mirror Projector", LocalMirrorMask, material);
             controller.mirror = mirror;
             controller.projectorMaterial = material;
-            InstallRedraw(controller, redrawShader, screenShader, captureShader);
+            InstallRedraw(controller, redrawShader, screenShader, captureShader, volumeShader);
             UdonSharpEditorUtility.CopyProxyToUdon(controller);
 
             for (int mode = 0; mode < ShapeChangeWorldProjector.ModeCount; mode++)
@@ -95,7 +98,8 @@ namespace NumberTales.ShapeChange
             Undo.CollapseUndoOperations(undoGroup);
         }
 
-        private static void InstallRedraw(ShapeChangeWorldProjector controller, Shader shader, Shader screenShader, Shader captureShader)
+        private static void InstallRedraw(ShapeChangeWorldProjector controller, Shader shader, Shader screenShader,
+            Shader captureShader, Shader volumeShader)
         {
             var texture = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32)
             {
@@ -133,11 +137,16 @@ namespace NumberTales.ShapeChange
             display.GetComponent<MeshRenderer>().sharedMaterial = material;
             display.SetActive(false);
 
-            var sphereMaterial = new Material(material) { name = "ShapeChange Closed Sphere" };
-            sphereMaterial.SetFloat("_WorldSphere", 1f);
-            AssetDatabase.CreateAsset(sphereMaterial, AssetDatabase.GenerateUniqueAssetPath("Assets/ShapeChange Closed Sphere.mat"));
+            var sphereMaterial = new Material(volumeShader) { name = "ShapeChange Closed Volume" };
+            AssetDatabase.CreateAsset(sphereMaterial, AssetDatabase.GenerateUniqueAssetPath("Assets/ShapeChange Closed Volume.mat"));
+            var usedLayers = controller.gameObject.scene.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Transform>(true)).Select(item => item.gameObject.layer).ToHashSet();
+            int volumeLayer = Enumerable.Range(22, 9).FirstOrDefault(layer =>
+                !usedLayers.Contains(layer) && string.IsNullOrEmpty(LayerMask.LayerToName(layer)));
+            if (volumeLayer == 0) throw new InvalidOperationException("The ShapeChange preview requires an unused user layer.");
             var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            sphere.name = "Avatar Closed Sphere";
+            sphere.name = "Avatar Closed Volume";
+            sphere.layer = volumeLayer;
             sphere.transform.SetParent(controller.transform, false);
             Undo.RegisterCreatedObjectUndo(sphere, UndoName);
             Undo.DestroyObjectImmediate(sphere.GetComponent<Collider>());
@@ -145,12 +154,47 @@ namespace NumberTales.ShapeChange
             renderer.sharedMaterial = sphereMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             sphere.SetActive(false);
+            var filter = sphere.GetComponent<MeshFilter>();
+            var mesh = UnityEngine.Object.Instantiate(filter.sharedMesh);
+            mesh.name = "ShapeChange World Volume Mesh";
+            mesh.bounds = new Bounds(new Vector3(0, 0.55f, 0), Vector3.one * 4);
+            AssetDatabase.CreateAsset(mesh, AssetDatabase.GenerateUniqueAssetPath("Assets/ShapeChange World Volume Mesh.asset"));
+            filter.sharedMesh = mesh;
+
+            var mirror = new SerializedObject(controller.mirror.GetComponent<VRCMirrorReflection>());
+            mirror.FindProperty("m_ReflectLayers").intValue |= 1 << volumeLayer;
+            mirror.ApplyModifiedProperties();
+
+            var captureObject = new GameObject("Avatar Appearance Camera");
+            captureObject.transform.SetParent(controller.transform, false);
+            Undo.RegisterCreatedObjectUndo(captureObject, UndoName);
+            var appearanceCamera = Undo.AddComponent<Camera>(captureObject);
+            appearanceCamera.CopyFrom(camera);
+            appearanceCamera.enabled = false;
+            appearanceCamera.backgroundColor = Color.clear;
+            controller.appearanceFront = AppearanceTarget("ShapeChange Appearance Front");
+            controller.appearanceBack = AppearanceTarget("ShapeChange Appearance Back");
+            appearanceCamera.targetTexture = controller.appearanceFront;
 
             controller.redrawCamera = camera;
             controller.redrawShader = shader;
             controller.redrawDisplay = display;
             controller.redrawSphere = sphere.transform;
             controller.sphereCaptureShader = captureShader;
+            controller.appearanceCamera = appearanceCamera;
+        }
+
+        private static RenderTexture AppearanceTarget(string name)
+        {
+            var texture = new RenderTexture(256, 256, 24, RenderTextureFormat.ARGB32)
+            {
+                name = name,
+                useMipMap = true,
+                autoGenerateMips = true,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            AssetDatabase.CreateAsset(texture, AssetDatabase.GenerateUniqueAssetPath($"Assets/{name}.renderTexture"));
+            return texture;
         }
 
         private static Transform InstallMirror(GameObject prefab, Transform root)

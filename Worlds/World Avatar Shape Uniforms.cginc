@@ -1,0 +1,44 @@
+#include "UnityCG.cginc"
+#define _SCMode _UdonShapeChangeWorldMode
+#define _SCSize _UdonShapeChangeWorldSize
+#define _SCBoxAspect _UdonShapeChangeWorldBoxAspect
+#define _SCInflation _UdonShapeChangeWorldInflation
+#define _SCThickness _UdonShapeChangeWorldThickness
+#define _SCLayer _UdonShapeChangeWorldLayer
+#define _SCPressSpread _UdonShapeChangeWorldPressSpread
+#define _SCPanelWidth _UdonShapeChangeWorldPanelWidth
+#define _SCClothBend _UdonShapeChangeWorldClothBend
+#define _SCSmoothEnvelope _UdonShapeChangeWorldSmoothEnvelope
+#define _SCAmount _UdonShapeChangeWorldAmount
+#define _SCEnabled _UdonShapeChangeWorldEnabled
+#define _SCReady _UdonShapeChangeWorldReady
+#define _SCUpright _UdonShapeChangeWorldUpright
+#define _SCPreserveSurface _UdonShapeChangeWorldPreserveSurface
+#define _SCSurfaceFollow _UdonShapeChangeWorldSurfaceFollow
+#define _SCHeadFront _UdonShapeChangeWorldHeadFront
+#define _SCPanelBottom _UdonShapeChangeWorldPanelBottom
+#define _SCBodyBase _UdonShapeChangeWorldBodyBase
+#define _SCFaceStart _UdonShapeChangeWorldFaceStart
+#define _SCFaceCoverage _UdonShapeChangeWorldFaceCoverage
+#define _SCFrame _UdonShapeChangeWorldFrame
+#define _SCMeasure _UdonShapeChangeWorldMeasure
+#define _SCHead _UdonShapeChangeWorldHead
+#define _SCNormalBlend _UdonShapeChangeWorldInternalNormalBlend
+#define _SCPanelProfile _UdonShapeChangeWorldPanelProfile
+#define _SCProxy _UdonShapeChangeWorldProxy
+#define _SCUseProxy _UdonShapeChangeWorldUseProxy
+#define _SCSeated _UdonShapeChangeWorldSeated
+#define _SCRigReady _UdonShapeChangeWorldRigReady
+#define _SCFaceSize _UdonShapeChangeWorldFaceSize
+#define _SCAccessory _UdonShapeChangeWorldAccessory
+#define _SCAppendage _UdonShapeChangeWorldAppendage
+#define _SCArms _UdonShapeChangeWorldArms
+#define _SCLegs _UdonShapeChangeWorldLegs
+#define _SCArmMorph _UdonShapeChangeWorldArmMorph
+#define _SCLegMorph _UdonShapeChangeWorldLegMorph
+#define _SCArmL _UdonShapeChangeWorldArmL
+#define _SCArmR _UdonShapeChangeWorldArmR
+#define _SCLegL _UdonShapeChangeWorldLegL
+#define _SCLegR _UdonShapeChangeWorldLegR
+#include "Packages/net.numbertales-radiann.shapechange/ShapeChange.hlsl"
+#include "World Avatar Appearance.cginc"
