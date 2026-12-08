@@ -1,7 +1,7 @@
 {
   "name": "net.numbertales-radiann.shapechange",
   "displayName": "ShapeChange Shader",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "unity": "2022.3",
   "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
   "license": "MIT",
