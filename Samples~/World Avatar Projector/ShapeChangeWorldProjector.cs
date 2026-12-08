@@ -101,7 +101,9 @@ namespace NumberTales.ShapeChange
             Vector3 origin = subject.GetPosition();
             Vector3 forward = Facing(subject);
             Vector3 right = Vector3.Cross(Vector3.up, forward);
-            if (!(height >= 0.1f) || (!subject.isLocal && SharesSource(origin, height, right, forward)))
+            // Layer 18 contains only the local avatar. With two players, layer 9 has only the other avatar.
+            bool clipSharedLayer = !subject.isLocal && VRCPlayerApi.GetPlayerCount() != 2;
+            if (!(height >= 0.1f) || (clipSharedLayer && SharesSource(origin, height, right, forward)))
             {
                 SetVisible(false, false);
                 return;
@@ -111,6 +113,7 @@ namespace NumberTales.ShapeChange
             projector.SetPositionAndRotation(origin + Vector3.up * (0.5f * height) - forward * 4f,
                 Quaternion.LookRotation(forward, Vector3.up));
             projectorMaterial.SetVector("_ShapeSubjectOrigin", new Vector4(origin.x, origin.y, origin.z, height));
+            projectorMaterial.SetFloat("_ShapeClipSource", clipSharedLayer ? 1f : 0f);
             projectorMaterial.SetVector("_ShapeSubjectRight", right);
             projectorMaterial.SetVector("_ShapeSubjectForward", forward);
             projectorMaterial.SetVector("_ShapeViewOffset", mirror.right * (0.66f * height));

@@ -8,6 +8,7 @@ Shader "ShapeChange/World Avatar Projector"
         [HideInInspector] _ShapeSubjectForward ("Subject forward", Vector) = (0,0,1,0)
         [HideInInspector] _ShapeViewOffset ("World display offset", Vector) = (0,0,0,0)
         [HideInInspector] _ShapeDisplayScale ("Display scale", Float) = 0.62
+        [HideInInspector] _ShapeClipSource ("Clip shared avatar layer", Float) = 1
         [HideInInspector] _SCEnabled ("Shape enabled", Float) = 1
         [HideInInspector] _SCReady ("Shape ready", Float) = 1
         [HideInInspector] _SCAmount ("Shape amount", Float) = 1
@@ -56,7 +57,7 @@ Shader "ShapeChange/World Avatar Projector"
 
             float4 _ShapeSubjectOrigin, _ShapeSubjectRight, _ShapeSubjectForward, _ShapeViewOffset;
             half4 _Color;
-            float _SCNormalBlend, _ShapeDisplayScale;
+            float _SCNormalBlend, _ShapeDisplayScale, _ShapeClipSource;
 
             struct VertexInput
             {
@@ -123,9 +124,12 @@ Shader "ShapeChange/World Avatar Projector"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 clip(_ShapeSubjectOrigin.w - 0.1);
-                // These bounds are in the source frame, before any shape displacement.
-                clip(float3(0.85, 1.30, 0.75) - float3(abs(input.source.x), input.source.y, abs(input.source.z)));
-                clip(input.source.y + 0.24);
+                if (_ShapeClipSource > 0.5)
+                {
+                    // These bounds are in the source frame, before any shape displacement.
+                    clip(float3(0.85, 1.30, 0.75) - float3(abs(input.source.x), input.source.y, abs(input.source.z)));
+                    clip(input.source.y + 0.24);
+                }
                 half3 normal = SCNormalize(input.normal, float3(0,1,0));
                 half light = saturate(dot(normal, half3(0.36, 0.86, -0.36)));
                 return half4(_Color.rgb * (0.45 + 0.55 * light), 1);
