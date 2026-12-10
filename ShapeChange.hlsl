@@ -10,6 +10,9 @@
 #define LIL_REQUIRE_APP_VERTEXID
 
 float _SCEnabled, _SCAmount, _SCMode, _SCArms, _SCLegs;
+#ifdef SC_AVATAR_LOCOMOTION
+float _SCLocoPhase, _SCLocoWeight, _SCLocoTravelX, _SCLocoTravelZ;
+#endif
 float _SCArmMorph, _SCLegMorph;
 float _SCSize, _SCThickness, _SCLayer, _SCNormalBlend, _SCReady;
 float _SCProxy, _SCUseProxy;
@@ -767,13 +770,183 @@ void SCBlendPlaneBasis(float3 sourceNormal,float3 sourceTangent,inout float3 nor
     tangent=SCNormalize(blendedTangent-normal*dot(normal,blendedTangent),normalize(cross(axis,normal)));
 }
 
-void SCDeform(inout float4 vertex, inout float3 normal, inout float4 tangent,
-    float2 uv4, float2 uv5, float2 uv6, float2 uv7,
-    float3 restPosition,float3 restNormal,float3 restTangent,float restReady)
+#ifdef SC_AVATAR_LOCOMOTION
+float3 SCQuaternionRotate(float3 value,float4 rotation)
 {
-    float amount = SCActiveAmount();
-    if (amount <= 0.0) return;
-    float height = max(abs(_SCFrame.w),1e-4);
+    float3 offset=2.0*cross(rotation.xyz,value);
+    return value+rotation.w*offset+cross(rotation.xyz,offset);
+}
+
+void SCLocoRotate(inout float3 p,inout float3 n,inout float3 t,float3 center,float3 axis,float angle)
+{
+    p=center+SCAxisRotation(p-center,axis,angle);
+    n=SCAxisRotation(n,axis,angle);
+    t=SCAxisRotation(t,axis,angle);
+}
+
+float4 SCLocoRoll(inout float3 p,inout float3 n,inout float3 t,float3 center,
+    float3 axis,float3 bridge,float blend,float s,float c)
+{
+    // A 720-degree quaternion loop contracts to identity without a flip at the clip wrap.
+    float full=blend*blend;
+    float mixed=blend*sqrt(saturate(1.0-full));
+    float4 rotation=float4(axis*(full*s)+mixed*(bridge*(1.0-c)-cross(axis,bridge)*s),1.0-full+full*c);
+    p=center+SCQuaternionRotate(p-center,rotation);
+    n=SCQuaternionRotate(n,rotation);
+    t=SCQuaternionRotate(t,rotation);
+    return rotation;
+}
+
+void SCLocoSquash(inout float3 p,inout float3 n,inout float3 t,float stretch)
+{
+    float side=rsqrt(stretch);
+    float3 scale=float3(side,stretch,side);
+    p*=scale;
+    n=normalize(n/scale);
+    t=normalize(t*scale);
+}
+
+void SCLocoWave(inout float3 p,inout float3 n,inout float3 t,float2 displacement,float frequency,float phase)
+{
+    float y=p.y*frequency;
+    float2 derivative=displacement*frequency*(cos(y-phase)-cos(y));
+    p.xz+=displacement*(sin(y-phase)-sin(y));
+    n.y-=dot(n.xz,derivative);
+    n=normalize(n);
+    t.xz+=derivative*t.y;
+    t=normalize(t);
+}
+
+void SCApplyLocomotion(inout float3 position,inout float3 normal,inout float3 tangent,float amount,float height)
+{
+    int mode=(int)round(_SCMode);
+    float move=saturate(_SCLocoWeight);
+    float phase=frac(_SCLocoPhase);
+    if(move<=0.0 && (phase<=0.0 || (mode!=3 && mode!=5 && mode!=11 && mode!=15)))return;
+    if(mode<0 || mode>15)return;
+
+    float strength=smoothstep(0.15,1.0,amount);
+    if(strength<=0.0)return;
+    float drive=strength*move;
+    float size=max(_SCSize,0.05);
+    float angle=phase*6.283185307;
+    float s,c;
+    sincos(angle,s,c);
+    float lift=0.5-0.5*c;
+    float surge=s*c;
+    float3 up=float3(0,1,0);
+    float3 direction=SCNormalize(float3(_SCLocoTravelX,0,_SCLocoTravelZ),float3(0,0,1));
+    float3 axle=cross(up,direction);
+    float3 p=(position-_SCFrame.xyz)/height;
+
+    if(mode<=2)
+    {
+        float3 halfSize=SCHalfSize();
+        float pitch=drive*(mode==0?0.16*(0.7*s+0.55*surge):mode==1?0.085*surge:0.06*s);
+        float3 pivot=up*halfSize.y;
+        float3 axis=mode==1?direction:axle;
+        float3 tip=cross(axis,up);
+        float edge=dot(abs(tip.xz),halfSize.xz);
+        SCLocoRotate(p,normal,tangent,pivot,axis,pitch);
+        p.y+=edge*abs(sin(pitch))-halfSize.y*(1.0-cos(pitch));
+        float slide=mode==0?0.10*s-0.075*surge:mode==1?0.08*surge:0.035*s;
+        p+=size*drive*slide*direction;
+    }
+    else if(mode==3)
+    {
+        SCLocoRotate(p,normal,tangent,up*size*0.50,float3(0,0,1),0.045*strength*s);
+        SCLocoRotate(p,normal,tangent,up*size*0.50,axle,0.10*drive*(0.6*s+lift));
+        p+=size*(up*(0.15*strength*(0.65+0.35*move)*lift)+direction*(0.055*drive*s));
+    }
+    else if(mode==4)
+    {
+        SCLocoRoll(p,normal,tangent,up*size*0.35,axle,up,strength*smoothstep(0.0,0.8,move),s,c);
+    }
+    else if(mode==5)
+    {
+        float hop=sqrt(saturate(lift));
+        float contact=1.0-lift;
+        contact*=contact;
+        float squash=1.0+drive*(0.09*hop-0.16*contact*contact)-0.02*strength*lift;
+        SCLocoSquash(p,normal,tangent,squash);
+        p.y+=size*strength*(0.025+0.20*move)*hop;
+        p+=direction*(size*drive*0.035*surge);
+    }
+    else if(mode==6)
+    {
+        SCLocoRotate(p,normal,tangent,float3(0,0,0),up,drive*(0.55*s+0.45*lift));
+        p+=size*drive*(0.055*direction*surge+0.04*axle*lift);
+    }
+    else if(mode==7)
+    {
+        float3 pivot=up*size*0.50;
+        float sideways=strength*smoothstep(0.0,0.45,move);
+        float tip=sideways*1.570796327;
+        SCLocoRotate(p,normal,tangent,pivot,direction,tip);
+        float4 roll=SCLocoRoll(p,normal,tangent,pivot,axle,up,sideways,s,c);
+        float axisHeight=abs(SCQuaternionRotate(SCAxisRotation(up,direction,tip),roll).y);
+        p.y+=size*(0.50*(axisHeight-1.0)+0.28*sqrt(saturate(1.0-axisHeight*axisHeight)));
+    }
+    else if(mode==8)
+    {
+        float3 pivot=up*size*0.4;
+        float tilt=0.19*drive*s;
+        SCLocoRotate(p,normal,tangent,pivot,direction,tilt);
+        SCLocoRotate(p,normal,tangent,pivot,up,drive*(0.27*lift+0.21*surge));
+        p.y+=size*drive*0.035*lift;
+    }
+    else if(mode==9)
+    {
+        float bank=0.085*drive*s;
+        SCLocoRotate(p,normal,tangent,float3(0,0,0),axle,bank);
+        p+=size*(up*(0.52*abs(sin(bank))+0.024*drive*lift)+direction*(0.06*drive*s));
+    }
+    else if(mode==10)
+    {
+        SCLocoWave(p,normal,tangent,direction.xz*(0.035*size*drive),4.0/size,angle);
+        p+=axle*(0.026*size*drive*surge);
+    }
+    else if(mode==11)
+    {
+        SCLocoWave(p,normal,tangent,float2(1,0.22)*(0.052*size*strength*(0.25+0.75*move)),6.0/size,angle);
+        SCLocoRotate(p,normal,tangent,up*size*0.35,direction,0.09*drive*s);
+    }
+    else if(mode==12)
+    {
+        float3 pivot=up*size*0.35;
+        SCLocoRotate(p,normal,tangent,pivot,up,drive*(0.31*s-0.16*surge));
+        SCLocoRotate(p,normal,tangent,pivot,direction,0.11*drive*s);
+        p+=axle*(0.06*size*drive*lift);
+    }
+    else if(mode==13)
+    {
+        float impact=1.0-lift;
+        impact*=impact;
+        SCLocoSquash(p,normal,tangent,1.0+drive*(0.12*lift-0.24*impact*impact));
+        p.y+=0.095*size*drive*lift;
+    }
+    else if(mode==14)
+    {
+        SCLocoRotate(p,normal,tangent,up*size*0.45,axle,drive*(0.29*s+0.16*lift));
+        p+=size*drive*(0.082*up*lift+0.12*direction*surge);
+    }
+    else
+    {
+        // Phase-shift the resting scroll's shear while preserving its front/back thickness.
+        float ripple=max(_SCClothBend,0.025)*size*strength*lerp(0.44,1.0,move);
+        SCLocoWave(p,normal,tangent,float2(0.35,1)*ripple,6.283185307/(1.4*size),angle);
+        SCLocoRotate(p,normal,tangent,up*size*0.65,float3(0,0,1),0.10*strength*s);
+        SCLocoRotate(p,normal,tangent,up*size*0.65,axle,0.18*drive*surge);
+        p+=size*(up*(0.10*strength*lift+0.05*drive*lift)+direction*(0.08*drive*s));
+    }
+    position=p*height+_SCFrame.xyz;
+}
+#endif
+
+void SCDeformShape(inout float4 vertex, inout float3 normal, inout float4 tangent,
+    float2 uv4, float2 uv5, float2 uv6, float2 uv7,
+    float3 restPosition,float3 restNormal,float3 restTangent,float restReady,float amount,float height)
+{
     float3 p = float3(uv4,uv5.x);
     float3 masks = saturate(float3(uv5.y,uv6));
     float3 sourceNormal=normal,sourceTangent=tangent.xyz;
@@ -894,6 +1067,19 @@ void SCDeform(inout float4 vertex, inout float3 normal, inout float4 tangent,
     if(protectedWeight>0)targetTangent=lerp(targetTangent,SCSkinnedMotion(tangent.xyz*0.001,p,masks,shape,amount,mapped+motion),protectedWeight);
     tangent.xyz=SCNormalize(targetTangent*1000-normal*dot(normal,targetTangent*1000),tangent.xyz);
     vertex.xyz=(mapped+motion)*height+_SCFrame.xyz;
+}
+
+void SCDeform(inout float4 vertex,inout float3 normal,inout float4 tangent,
+    float2 uv4,float2 uv5,float2 uv6,float2 uv7,
+    float3 restPosition,float3 restNormal,float3 restTangent,float restReady)
+{
+    float amount=SCActiveAmount();
+    if(amount<=0.0)return;
+    float height=max(abs(_SCFrame.w),1e-4);
+    SCDeformShape(vertex,normal,tangent,uv4,uv5,uv6,uv7,restPosition,restNormal,restTangent,restReady,amount,height);
+    #ifdef SC_AVATAR_LOCOMOTION
+        SCApplyLocomotion(vertex.xyz,normal,tangent.xyz,amount,height);
+    #endif
 }
 
 void SCDeformPrepared(inout float4 vertex,inout float3 normal,inout float4 tangent,

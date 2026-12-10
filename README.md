@@ -93,7 +93,7 @@ Standard の Opaque 素材だけなら、このパッケージだけで準備で
 
 Avatars SDK を入れたプロジェクトでは、シーン内のセットアップ済み複製を選んで **現在の形状を Expressions Menu に追加** を押すと、表示中の形状を切り替えるトグルが作られます。既存の FX、Expression Parameters、Expressions Menu は複製してから設定を追加し、複製アバターに割り当てます。ShapeChange は同期 Bool で、初期値はオフです。既存の ShapeChange 制御と重複する場合やメニュー・同期パラメーター枠が足りない場合は、調整が必要な項目を表示します。
 
-生成したコントローラーを手動で統合する場合は、ステートと遷移を FX に組み込み、Expression Parameters と Expressions Menu に同じ ShapeChange Bool のトグルを設定します。
+生成したコントローラーを手動で統合する場合は、形状切替と **ShapeChange Locomotion** の両レイヤーを FX に組み込み、Expression Parameters と Expressions Menu に同じ ShapeChange Bool のトグルを設定します。
 
 平面向けは `Pose_Plane.anim` をActionレイヤー等へ、`Pose_Plane_FX.anim` をFXへ同時に組み込む。材質だけを変えても骨姿勢は変わらない。古い複製の姿勢Clipは「倍率・姿勢を更新してポーズClipを保存」で追加できる。既存ControllerやExpressions Menuへの組み込みは手動。
 
@@ -104,6 +104,31 @@ Avatars SDK を入れたプロジェクトでは、シーン内のセットア�
 主な値: `_SCAmount` 0〜1、`_SCMode` 0〜15、`_SCArms` / `_SCLegs` 0=残す・1=収納（膨体は短い四肢）・2=非表示。形状番号は整数で変更し、別の形状へ移る場合は一度Amountを0へ戻す。マテリアル差し替えAnimationが既存FXにある場合は生成したマテリアルへ参照を直す。
 
 `Morph_Arms_0.anim` / `Morph_Arms_1.anim` と `Morph_Legs_0.anim` / `Morph_Legs_1.anim` を、それぞれFXの1D Blend Treeの0・1へ設定すると、腕・脚を独立したFloatパラメーターで収納できる。各Clipは該当四肢を「残す」に設定し、`_SCArmMorph` / `_SCLegMorph` のみ操作する。姿勢用の `_FX.anim` にも同じプロパティがあるため、同時使用時はモーフ用レイヤーを後段へ置く等、競合を調整する。Expressions Menu・既存Animatorへの組み込みは手動。膨体の新しい鎮座ポーズを使う場合は、専用複製のポーズClipを更新する。既存の生成済みClipはシェーダー更新だけでは書き換わらない。
+
+### 形状ごとの移動アニメーション
+
+新規の On / Off Controller、Expressions Menu のセットアップには、形状別の移動が入ります。導入済みの複製は `Setup Avatar` で **設定済みの FX に形状別の移動を追加** を実行します。既存の FX Controller を複製して移動レイヤーを足すので、表情メニューを使い続けられます。単体の旧 `ShapeToggle_XX.controller` を使用している場合は、新しく生成した Controller を割り当てます。
+
+VRChat の `VelocityX` と `VelocityZ` で前後左右の移動と速さを取り、変形したメッシュの回転・浮き沈み・しなりに反映します。元の Humanoid リグ、既存の表情 FX、プレイヤーの視点と当たり判定を使います。膨体や反物の浮遊は、変形したモデルの見た目です。 [VRChat Animator Parameters](https://creators.vrchat.com/avatars/animator-parameters/) · [Playable Layers](https://creators.vrchat.com/avatars/playable-layers/)
+
+| 形状 | 動き |
+| --- | --- |
+| 00 立方体 | 底の縁に荷重を移しながら引きずる |
+| 01 直方体 | 左右の縁を交互に揺らし、低く滑る |
+| 02 頭付き立方体 | 頭を乗せた箱が小さく前後に傾く |
+| 03 膨体 | 停止中もゆっくり浮き沈みし、移動方向へ傾く |
+| 04 真球 | 進行方向に転がる |
+| 05 頭付き球体 | 着地で縮み、伸びながら弾む |
+| 06 円柱・顔上面 | 立ったまま水平に回って横滑りする |
+| 07 円柱・顔側面 | 横に倒れて樽のように転がる |
+| 08 コイン | 縁を傾けながら小さく旋回する |
+| 09 水平平面 | 低く滑空し、進行方向へ傾く |
+| 10 奥行圧縮 | 薄い面が進行に合わせてしなる |
+| 11 細幅平面 | 細い帯が停止中も揺れ、移動時に波が強くなる |
+| 12 幅広平面 | 板を左右へ切り返しながら滑る |
+| 13 縦圧縮 | 縮んだ形が伸び縮みして小さく跳ねる |
+| 14 長方形の板・紙 | 板全体があおられるように傾いて滑る |
+| 15 反物 | 反物を波が伝わり、揺れながら舞う |
 
 ## ワールドに入室したプレイヤーの形状変化
 

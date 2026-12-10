@@ -17,6 +17,10 @@ Shader "ShapeChange/Accessory Standard Opaque"
         [Toggle] _SCEnabled ("変形を有効にする", Float) = 1
         _SCAmount ("変形量", Range(0,1)) = 0
         _SCMode ("形状", Float) = 0
+        [HideInInspector] _SCLocoPhase ("Locomotion cycle", Float) = 0
+        [HideInInspector] _SCLocoWeight ("Locomotion movement", Float) = 0
+        [HideInInspector] _SCLocoTravelX ("Locomotion direction X", Float) = 0
+        [HideInInspector] _SCLocoTravelZ ("Locomotion direction Z", Float) = 0
         [Enum(Keep,0,Fold,1,Hide,2)] _SCArms ("腕", Float) = 1
         [Enum(Keep,0,Fold,1,Hide,2)] _SCLegs ("脚", Float) = 1
         _SCArmMorph ("腕の変形・収納モーフ", Range(0,1)) = 0.35
@@ -76,6 +80,7 @@ Shader "ShapeChange/Accessory Standard Opaque"
         #pragma multi_compile_instancing
         #include "UnityCG.cginc"
         #include "UnityStandardUtils.cginc"
+        #define SC_AVATAR_LOCOMOTION
         #include "ShapeChange.hlsl"
         sampler2D _MainTex, _BumpMap, _MetallicGlossMap, _OcclusionMap, _EmissionMap;
         #define SC_STANDARD_MAIN(uv) tex2D(_MainTex,uv)

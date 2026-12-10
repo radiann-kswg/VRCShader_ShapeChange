@@ -5,6 +5,10 @@ Shader "Hidden/ShapeChange/Validation"
         _MainTex ("Test samples", 2D) = "black" {}
         _SCPanelProfile ("Panel row bounds", 2D) = "black" {}
         _SCCubeTex ("Cube test tiles", 2D) = "white" {}
+        [HideInInspector] _SCLocoPhase ("Locomotion cycle", Float) = 0
+        [HideInInspector] _SCLocoWeight ("Locomotion movement", Float) = 0
+        [HideInInspector] _SCLocoTravelX ("Locomotion direction X", Float) = 0
+        [HideInInspector] _SCLocoTravelZ ("Locomotion direction Z", Float) = 0
     }
     SubShader
     {
@@ -16,6 +20,7 @@ Shader "Hidden/ShapeChange/Validation"
             #pragma fragment frag
             #pragma target 3.5
             #include "UnityCG.cginc"
+            #define SC_AVATAR_LOCOMOTION
             #include "../ShapeChange.hlsl"
             sampler2D _MainTex;
             sampler2D _ProbeMasks;

@@ -16,10 +16,99 @@ namespace ShapeChange
     {
         const string ToggleLayer = "ShapeChange";
         const string Parameter = ShapeChangeAnimations.ToggleParameter;
+        const string ModeParameter = ShapeChangeLocomotion.ModeParameter;
 
         internal static bool CanInstall(GameObject root) =>
             root && !EditorApplication.isPlayingOrWillChangePlaymode && root.scene.IsValid() &&
             !EditorUtility.IsPersistent(root) && root.GetComponent<VRCAvatarDescriptor>();
+
+        internal static bool CanInstallLocomotion(GameObject root)
+        {
+            var controller = ExistingFx(root, out _, out _);
+            return controller && controller.layers.Count(layer => layer.name == ToggleLayer) == 1 &&
+                controller.layers.All(layer => layer.name != ShapeChangeLocomotion.LayerName);
+        }
+
+        public static void InstallLocomotion(GameObject root)
+        {
+            var source = ExistingFx(root, out var layers, out int fxIndex);
+            if (!source || !CanInstallLocomotion(root))
+                throw new InvalidOperationException("移動レイヤーが未設定の ShapeChange 用 FX を指定してください。");
+            string sourcePath = AssetDatabase.GetAssetPath(source);
+            if (!AssetDatabase.IsMainAsset(source) || !sourcePath.EndsWith(".controller", StringComparison.OrdinalIgnoreCase) ||
+                AssetDatabase.LoadAllAssetsAtPath(sourcePath).Any(EditorUtility.IsDirty))
+                throw new InvalidOperationException("既存の FX Controller とそのサブアセットを保存してください。");
+
+            var shape = source.layers.Single(layer => layer.name == ToggleLayer).stateMachine;
+            int? mode = null;
+            if (source.parameters.Any(item => item.name == ModeParameter && item.type == AnimatorControllerParameterType.Int))
+            {
+                if (!Enumerable.Range(0, ShapeChangeSetup.Modes.Length).All(index =>
+                    shape.states.Any(item => item.state.name == "On " + index.ToString("D2"))))
+                    throw new InvalidOperationException("全形状の ShapeChange ステートを確認できません。");
+            }
+            else
+            {
+                if (!source.parameters.Any(item => item.name == Parameter && item.type == AnimatorControllerParameterType.Bool))
+                    throw new InvalidOperationException("ShapeChange の切替パラメーターを確認できません。");
+                mode = ExistingManualMode(shape);
+            }
+
+            string folder = ShapeChangeAnimations.PreparedFolder(root, mode ?? 0);
+            string path = AssetDatabase.GenerateUniqueAssetPath(folder + "/ShapeChange Avatar FX with Locomotion.controller");
+            AnimatorController controller;
+            try
+            {
+                if (!AssetDatabase.CopyAsset(sourcePath, path))
+                    throw new InvalidOperationException("既存の FX Controller を複製できません。");
+                controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+                if (!controller)
+                    throw new InvalidOperationException("複製した FX Controller を読み込めません。");
+                ShapeChangeLocomotion.AddLayer(controller, root, mode);
+                EditorUtility.SetDirty(controller);
+                AssetDatabase.SaveAssetIfDirty(controller);
+            }
+            catch
+            {
+                if (AssetDatabase.LoadMainAssetAtPath(path)) AssetDatabase.DeleteAsset(path);
+                throw;
+            }
+
+            var descriptor = root.GetComponent<VRCAvatarDescriptor>();
+            Undo.RecordObject(descriptor, "Add ShapeChange Locomotion");
+            layers = (VRCAvatarDescriptor.CustomAnimLayer[])layers.Clone();
+            layers[fxIndex].animatorController = controller;
+            descriptor.baseAnimationLayers = layers;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(descriptor);
+            EditorSceneManager.MarkSceneDirty(root.scene);
+        }
+
+        static AnimatorController ExistingFx(GameObject root, out VRCAvatarDescriptor.CustomAnimLayer[] layers, out int fxIndex)
+        {
+            layers = null;
+            fxIndex = -1;
+            if (!CanInstall(root)) return null;
+            var descriptor = root.GetComponent<VRCAvatarDescriptor>();
+            layers = descriptor.baseAnimationLayers;
+            if (!descriptor.customizeAnimationLayers || layers == null ||
+                layers.Count(layer => layer.type == VRCAvatarDescriptor.AnimLayerType.FX) != 1) return null;
+            fxIndex = Array.FindIndex(layers, layer => layer.type == VRCAvatarDescriptor.AnimLayerType.FX);
+            return layers[fxIndex].isDefault ? null : layers[fxIndex].animatorController as AnimatorController;
+        }
+
+        static int ExistingManualMode(AnimatorStateMachine shape)
+        {
+            var on = shape.states.Select(item => item.state).SingleOrDefault(state => state.name == "On");
+            if (!(on?.motion is AnimationClip clip))
+                throw new InvalidOperationException("既存の ShapeChange On クリップを確認できません。");
+            var values = AnimationUtility.GetCurveBindings(clip).Where(binding => binding.propertyName == "material._SCMode")
+                .SelectMany(binding => AnimationUtility.GetEditorCurve(clip, binding).keys).Select(key => key.value)
+                .Distinct().ToArray();
+            if (values.Length != 1 || values[0] != Mathf.Round(values[0]) ||
+                values[0] < 0 || values[0] >= ShapeChangeSetup.Modes.Length)
+                throw new InvalidOperationException("既存の ShapeChange On クリップの形状番号を確認できません。");
+            return (int)values[0];
+        }
 
         public static void Install(GameObject root, int mode)
         {
@@ -104,6 +193,7 @@ namespace ShapeChange
                 controllerLayers[controllerLayers.Length - 1] = toggle;
                 controller.layers = controllerLayers;
                 ShapeChangeAnimations.AddToggleStates(controller, toggle.stateMachine, root, mode);
+                ShapeChangeLocomotion.AddLayer(controller, root, mode);
                 EditorUtility.SetDirty(controller);
                 AssetDatabase.SaveAssetIfDirty(controller);
 

@@ -261,12 +261,23 @@ namespace ShapeChange
                     });
 #if SHAPECHANGE_VRCSDK_AVATARS
                 using (new EditorGUI.DisabledScope(!ShapeChangeAvatarExpressions.CanInstall(preview)))
+                {
                     if (GUILayout.Button("現在の形状を Expressions Menu に追加"))
                         PreviewAction(()=>
                         {
                             ShapeChangeAvatarExpressions.Install(preview, mode);
                             ShowNotification(new GUIContent("複製の Expressions Menu に追加しました"));
                         });
+                    if (ShapeChangeAvatarExpressions.CanInstallLocomotion(preview) &&
+                        GUILayout.Button("設定済みの FX に形状別の移動を追加"))
+                    {
+                        PreviewAction(() =>
+                        {
+                            ShapeChangeAvatarExpressions.InstallLocomotion(preview);
+                            ShowNotification(new GUIContent("形状別の移動アニメーションを追加しました"));
+                        });
+                    }
+                }
 #endif
             }
             if (!string.IsNullOrEmpty(previewError)) EditorGUILayout.HelpBox(previewError,MessageType.Error);
@@ -943,10 +954,8 @@ namespace ShapeChange
 
         internal static void WriteShapeCurves(GameObject root, AnimationClip clip, int mode, float amount, bool enable = false)
         {
-            foreach(var renderer in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            foreach(string path in PreparedRendererPaths(root))
             {
-                if(!renderer.sharedMaterials.Any(m=>m && m.HasProperty("_SCReady") && m.GetFloat("_SCReady")>0))continue;
-                string path=AnimationUtility.CalculateTransformPath(renderer.transform,root.transform);
                 void SetCurve(string property,float value) => AnimationUtility.SetEditorCurve(clip,
                     EditorCurveBinding.FloatCurve(path,typeof(SkinnedMeshRenderer),"material."+property),AnimationCurve.Constant(0,1,value));
                 SetCurve("_SCAmount",amount);
@@ -954,6 +963,12 @@ namespace ShapeChange
                 if(enable)SetCurve("_SCEnabled",1);
             }
         }
+
+        internal static IEnumerable<string> PreparedRendererPaths(GameObject root) =>
+            root.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Where(renderer => renderer.sharedMaterials.Any(material =>
+                    material && material.HasProperty("_SCReady") && material.GetFloat("_SCReady") > 0))
+                .Select(renderer => AnimationUtility.CalculateTransformPath(renderer.transform, root.transform));
 
         static string SafeName(string name) => string.Concat(name.Select(c=>Path.GetInvalidFileNameChars().Contains(c)?'_':c));
     }

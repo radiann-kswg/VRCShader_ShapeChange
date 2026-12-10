@@ -29,6 +29,7 @@ namespace ShapeChange
                 var controller=AnimatorController.CreateAnimatorControllerAtPath(path);
                 controller.AddParameter(ToggleParameter, AnimatorControllerParameterType.Bool);
                 AddToggleStates(controller, controller.layers[0].stateMachine, root, mode);
+                ShapeChangeLocomotion.AddLayer(controller, root, mode);
                 EditorUtility.SetDirty(controller);
                 AssetDatabase.SaveAssetIfDirty(controller);
                 return path;

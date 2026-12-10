@@ -1,1 +1,2 @@
+            #define SC_AVATAR_LOCOMOTION
             #include "Packages/net.numbertales-radiann.shapechange/ShapeChange.hlsl"
