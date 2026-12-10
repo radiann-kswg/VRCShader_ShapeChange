@@ -1,180 +1,114 @@
 # ShapeChange Shader
 
-VRChat のアバターを、箱・球・円柱・平面など 16 種類の形へ変形するシェーダーと、そのセットアップ用の Unity Editor ツール。Unity 2022.3.22f1 / Built-in Render Pipeline / lilToon 2.4.1 / PC 版 VRChat（Windows・DX11）で確かめている。
+VRChat の PC 版で、アバターを立方体、球体、円柱、反物などへ変形できます。**Avatar 版**は自分のアバターに変形を組み込みます。**Worlds 版**は、来場者の衣装と表情をワールド内の立方体に映します。
 
-モデルやテクスチャは含まない。手持ちのアバターを複製して変形用のデータを作るので、元のアバター、FBX、マテリアルは変更しない。
+[Avatar 版を始める](#avatar-版) ・ [Worlds 版を始める](#worlds-版) ・ [困ったとき](#困ったとき)
 
-## 導入
+| やりたいこと | 使うもの | 最初に試せること |
+| --- | --- | --- |
+| 自分のアバターを変形する | **ShapeChange Shader** を Avatars プロジェクトへ | 16形状から立方体を選び、VRChat のメニューで切り替える |
+| 来場者が手持ちのアバターのまま参加できるギミックを作る | **ShapeChange Worlds** を Worlds プロジェクトへ | ボタンを押した本人の表情と姿勢を、観察者の画面に立方体として映す |
+| ワールドのボタンで対応アバターそのものを変形する | **ShapeChange Shader** と **World Avatar Contact** サンプル | Contact 設定済みのアバターで、ボタンを押してその場で形状を切り替える |
 
-1. [リポジトリの案内ページ](https://radiann-kswg.github.io/VRCShader_ShapeChange/) で「VCC / ALCOM に追加する」を押し、起動したアプリで登録する。手動で登録する場合は、ALCOM の「パッケージ＆テンプレート → VPMリポジトリを追加」、または VCC の「Settings → Packages → Add Repository」に次の URL を貼り付ける。
+動作確認の基準は **Unity 2022.3.22f1**、**Built-in Render Pipeline**、**PC 版 VRChat（Windows・DX11）**です。
+
+## VPM リポジトリを登録する
+
+1. [VPM リポジトリの案内ページ](https://radiann-kswg.github.io/VRCShader_ShapeChange/)で **VCC / ALCOM に追加する** を押し、起動したアプリで登録します。
+2. 手動で登録する場合は、VCC の **Settings → Packages → Add Repository**、または ALCOM の **パッケージ＆テンプレート → VPMリポジトリを追加** に次の URL を入力します。
 
    ```text
    https://radiann-kswg.github.io/VRCShader_ShapeChange/index.json
    ```
 
-2. Unity を閉じ、**導入先の Unity 2022.3 プロジェクト**を ALCOM の「管理」または VCC の「Manage Project」で開く。`ShapeChange Shader` を検索し、`＋` を押す。ALCOM では変更内容を確認して「適用」する。
-3. Unity を開き、インポート完了後に `Tools > ShapeChange > Setup Avatar` が表示されることを確認する。
+VPM で配布中の Avatar 版は **1.3.3** です。独立した Worlds 版 0.2.0 と、Avatar の移動アニメーション・ワールド Contact は現在のソースから試せます。 [VPM の配布一覧](https://radiann-kswg.github.io/VRCShader_ShapeChange/index.json)
 
-VPM CLI を使う場合は `vpm add repo https://radiann-kswg.github.io/VRCShader_ShapeChange/index.json` で登録し、`vpm add package net.numbertales-radiann.shapechange -p "<導入先のプロジェクト>"` で追加する。
+## Avatar 版
 
-旧 `.unitypackage` と VPM 版を併用して Unity に `Assembly with name 'ShapeChange.Editor' already exists` が出る場合は、Unity を閉じて 1.0.1 以降へ更新する。既定の `Assets/ShapeChangeShader/Shaders` にある旧配布ファイル 29 件は VPM が取り除き、`Generated` 内のアバターや独自ファイルは保持する。旧配布ファイルに手を加えた場合は先にバックアップする。旧版を別の場所に移している場合は、エラーに表示された `Assets` 側の旧配布ファイルをプロジェクト外へ退避する。
+![Avatar 版ではTポーズの元アバターを残し、変形用の複製を作ります。VRChatでは複製のメニューで変形を切り替えます。](Documentation~/figures/avatar-setup.png)
 
-Standard の Opaque 素材だけなら、このパッケージだけで準備できる。lilToon 素材を使うアバターでは lilToon も入れる（確かめた版は 2.4.1）。lilToon を後から入れた場合は、このパッケージのフォルダーを右クリックして Reimport する。
+### 導入とプレビュー
 
-## 使用方法
+**準備するもの**は Avatars SDK を導入した Unity プロジェクトと Humanoid アバターです。素材は Standard の Opaque または対応する lilToon を使います。lilToon は 2.4.1 で確認しています。
 
-1. アバターをTポーズにして `Tools > ShapeChange > Setup Avatar` を開く。
-2. Hierarchyで対象を選ぶか、Humanoid Animatorを直接指定する。形状を保つアクセサリーのチェックを外すと、装着位置に追従する。素材・未使用UV・Rigの問題はセットアップ欄に表示される。
-3. `複製してセットアップ` を押す。元のアバター、FBX、マテリアルは変更しない。
-4. `操作する複製` で形状を選び、「変形（On / Off）」を切り替える。Offは元の外観、Onは完成形。厚みや四肢の設定は対応する形状に表示される。
+1. Unity を閉じ、VCC の **Manage Project** または ALCOM の **管理** を開きます。導入先の Avatars プロジェクトで **ShapeChange Shader** を追加します。ALCOM では **適用** を押します。
+2. Unity で対象のアバターを T ポーズにし、Hierarchy でアバターのルートを選びます。**Tools → ShapeChange → Setup Avatar** を開き、**複製してセットアップ** を押します。ここで変形用のメッシュ、素材、クリップが生成されます。
+3. **操作する複製** に新しいアバターが入っていることを確認します。**形状** で **立方体** を選び、**変形（On / Off）** を切り替えます。On で立方体、Off で元の外観が表示されれば、Unity での準備は完了です。
 
-`BodyEar`・`Body_Ears`（つけ耳）・`BodyTail`・`Body_Tail`（つけ尻尾）もアクセサリーとして初期判定する。チェックを外すと形状保持、チェックを入れると箱・球などの外形へ統合する。統合時には顔・前後中央の保持から外し、元の耳や尻尾が外側へ残らないようにする。部位の選択を変えるときは、その選択で `複製してセットアップ` を実行する。
+### VRChat で切り替える
 
-`Assets/ShapeChangeShader/Shaders/Generated` 以下に専用のPrefab、メッシュ、マテリアル、外観画像、Previewシーン、17個の形状Clip（元姿を含む）と8組の姿勢Clip（Humanoid + FX、平面向けを含む）、腕・脚のモーフ端点Clipを各2本生成する。セットアップをやり直すと別フォルダーになる。以前の複製は「追加形状を含むShape Clipを更新」で形状Clipを追加できる。
+1. 立方体を表示しているシーン内の複製に対して、**現在の形状を Expressions Menu に追加** を押します。ワールドのボタンから切り替えたい場合は、初回の組み込み時に [Contact 用の手順](#対応アバターをワールドの-contact-で変形する) を使います。
+2. シーンを保存します。VRChat SDK の Builder で **変形用の複製**を選び、Windows 向けにまず **Build & Test** します。テストアバターを着用し、Expressions Menu で追加したトグルを On / Off します。
+3. 変形中にいつもの表情も切り替え、鏡で瞳・口・衣装を確認します。アップロードする場合も、Builder で同じ複製を選びます。 [VRChat のローカルアバターテスト](https://creators.vrchat.com/avatars/#local-avatar-testing)
 
-| 番号 | 形状 |
-|---|---|
-| 0 / 1 / 2 | 立方体 / 直方体 / 頭付き立方体 |
-| 3 / 4 / 5 | 膨体 / 真球 / 頭付き2.5頭身球体 |
-| 6 / 7 / 8 | 身長方向円柱・顔上面 / 同・顔側面 / コイン |
-| 9 / 10 | 人型平面・水平回転 / 人型平面・奥行圧縮 |
-| 11 / 12 | 人型平面・細幅 / 人型平面・板幅 |
-| 13 | 縦平面化・頭上から足元へ圧縮 |
-| 14 / 15 | 長方形の板・紙 / 長方形の反物 |
+立方体のほか、膨体、真球、円柱、コイン、人体の平面化、板、反物を選べます。形状に応じて腕・脚の収納や、顔とアクセサリーの保持を調整できます。 [16形状と設定項目](Documentation~/usage-reference.md#使用方法) ・ [形状ごとの移動アニメーション](Documentation~/usage-reference.md#形状ごとの移動アニメーション)
 
-腕・脚はそれぞれ `残す / 胴体へ収納 / 非表示` を選べる。膨体（形状3）の収納は、四肢を短い突き出しとして残す。形状保持のアクセサリーは、装着先の表面に置いた基準点を追従し、表面の向きと装着先の均等倍率を適用する。元のボーンウェイト、ボーン参照、BlendShapeを維持し、接点の骨移動には身体と共通の式を使う。装飾の相対位置には均等倍率と回転を使い、接点の移動と分けて処理する。`アクセサリーを装着先の倍率へ合わせる` と `アクセサリー倍率の補正` で素材ごとに調整できる。非表示にした四肢に属するアクセサリーも非表示になる。
+## Worlds 版
 
-以前のセットアップ済みアバターには `既存の複製へアクセサリー追従を適用`、または `Tools > ShapeChange > Update Accessory Following` を実行する。未処理だったアクセサリーの専用メッシュ・素材、Prefab、Previewシーン、AnimationClipを更新する。元のアバターは変更しない。
+![Worlds 版ではボタンを押した本人が撮影ブースへ移ります。観察者にはその人の衣装や表情が立方体に映り、本人は RETURN で戻れます。](Documentation~/figures/worlds-capture.png)
 
-表情などがアニメーションから素材を差し替える場合も、専用Controller・Clip・素材を生成して変形設定を引き継ぐ。元の表情色や画像を保ち、操作時は差し替え先の素材にも同じ変形値を設定する。現在は保存済みの通常Controllerと外部 `.anim` にあるSkinnedMeshRenderer素材差し替えに対応する。該当するOverride Controller、FBX内Clipや未対応の外部グラフは停止して知らせる。既存の専用素材への手修正は、更新時に差し替え元の表情素材から再生成される。
+### サンプルを入れる
 
-既存の複製を今回の方式へ更新する場合は `倍率・姿勢を更新してポーズClipを保存`、または `Tools > ShapeChange > Upgrade Posture and Scale` を実行する。アクセサリーの座標・法線を再生成し、専用アセットを更新する。
+**準備するもの**は Worlds SDK **3.10.6** の Unity プロジェクトです。パッケージの対応範囲は **3.10.6 以上、3.11.0 未満**です。
 
-装着基準点は胴体・左右の腕・左右の脚・左右のつけ耳の最大7群。`BodyEar` は左右を分け、耳・尻尾はウェイトを持つ該当ボーンの付け根を基準にする。装着先の三角形へ最近点を取り、重心座標で部位マスクと法線を補間する。途中段階も装着先と同じ変形から接触面の向きを求める。同じ群に属する無関係な装飾を一つのRendererへまとめる場合は、事前に分ける。複雑に重なる装飾や大きなPhysBone変位では個別調整が必要。元のメッシュ同士の接触を厳密に解く処理ではない。
+1. このリポジトリをクローンします。Worlds プロジェクトの Unity を閉じ、リポジトリの `Worlds~` フォルダーの中身を、導入先の `Packages/net.numbertales-radiann.shapechange.worlds/` にコピーします。コピー先の直下に `package.json` があることを確認します。 [Unity の埋め込みパッケージ](https://docs.unity3d.com/2022.3/Documentation/Manual/upm-embed.html)
+2. Unity を開き、**Window → Package Manager** で **ShapeChange Worlds** を選びます。**Samples** から **Avatar Cube Preview** を **Import** します。
+3. インポートした **Avatar Cube Preview** シーンを開きます。サンプルは `Assets/Samples/ShapeChange Worlds/0.2.0/Avatar Cube Preview/` にあります。
 
-`顔の縦横比・前後中央の形を保持` が既定でオン。箱・真球（形状0/1/2/4/5）は、つけ耳を除く **頭頂〜顎下の高さが形状基準高の1/2.5（40%）** になる基準倍率を使う（面投影の奥行きは別処理）。膨体（形状3）は元の顔の正面XYの大きさを保ち、球の上前方へ頭を沈める（全体サイズの倍率には追従）。膨らみ1では胴の幅・高さ・奥行きが等しく、値を変えると横・奥行きが増減する。頭部メッシュと顔の前方中央から頭頂・顎下を測る。これは正面の画素面積40%ではなく高さ比で、耳や残した脚の張り出しは基準高に含めない。円柱・コインでは従来の正面投影面積による占有率を使用する。形状9〜12は全身共通の薄型化を優先する。
+### 二人の視点で確認する
 
-首周りはメッシュ共通の位置マスクで元の襟・皮膚の接続を保持し、その外側を胴体へなじませる。頭部に追従する範囲で頂点の接続・UVを保つ。投影対象では正面XYの対応を保持し、奥行きは共通の投影へ含める。襟の外縁まで完全な等長変形にする拘束ではない。顔の自動計測にはアバターに指定済みの表情用メッシュを優先し、メッシュ名への依存を取り除いた。襟や長い髪の重なりは別途目視する。以前の複製は `倍率・姿勢を更新してポーズClipを保存` を実行して頭部計測を更新する。
+1. **VRChat SDK → Show Control Panel → Builder** で **Build & Test Your World** を選びます。**Clients** を **2** にし、**Force Non-VR** をオンにして **Build & Test** を押します。 [VRChat SDK の Build & Test](https://creators.vrchat.com/worlds/udon/using-build-test/)
+2. 一方で **BECOME A CUBE** を押します。押した本人の画面は撮影ブースへ移り、もう一方では本人の衣装と顔が立方体に表示されます。アバターへの追加設定は不要です。
+3. 撮影ブースにいる本人が着席・起立やフェイスサインの切り替えを行います。観察者は立方体の高さ、衣装、顔の動きを確認します。本人が **RETURN** を押すと、元の場所に戻ります。
 
-直立の頭付き立方体・頭付き球体は、胴体の箱・球そのものを基準高の下側60%へ収め、上側40%に元メッシュの頭を置く。胴体を全高まで伸ばして頭・襟を覆ってしまう状態を避け、箱・球の胴体は縦横比も保つ。鎮座用の関節配置とアクセサリーの倍率もこの胴体寸法を使う。
-
-腕・脚を「残す」にすると、それぞれ `変形・収納` を0〜1で操作できる。0は元の太さ、途中は胴体の大きさに合わせて膨らみながら収納し、1は「胴体へ収納」と同じ頂点位置・表示範囲になる。膨体だけは0から短縮へ移り、1で全体サイズに対して長さを元の1/4、太さを0.7倍にした短い四肢を残す。「非表示」は従来通り別設定。脚の収納量は接地用の全身の持ち上げ量にも反映する。アクセサリーも装着点の同じ変形・倍率へ追従する。
-
-手首・足首等に属する形状保持アクセサリーは、収納モーフ0.7〜1で一緒に非表示へ移り、完全収納後の腕輪等が空中へ残ることを防ぐ。頭・胴体側のアクセサリーは表示を保つ。膨体の短い四肢に属する装飾は、四肢の太さを基準にした均等倍率で表示する。顔・襟の周囲は閉じた補助面を奥へ下げ、元メッシュの表示切替を外縁の狭い帯へ限定する。
-
-顔の目・口・輪郭は同じ面内倍率にし、個別に横へ引き伸ばさない。直立・顔保持・凹凸圧縮オンの形状0/1/3/4/7は、箱の前面、球・円柱の前方曲面へ奥行きを投影する。`衣装の重なり保持` に応じた正の奥行き倍率（0.13〜0.35）を残し、目・まつげ・髪の前後順序を保つ。形状6は頭の奥行きを浅くして円柱の長さ方向の先端へ置き、顔のXYを端面XZへ回す。形状8は顔を円盤の前面へ置き、厚みに応じて頭の奥行きをさらに圧縮する。6/8は端面寸法で頭の均等倍率にも上限を設ける。表情・骨の変位と頭部法線にも同じ投影を使う。頭頂〜顎下の40%は正面高さの比率で、投影後の3D辺長・面積の一定性を意味しない。頭付き形状や凹凸圧縮オフでは従来の頭部保持を使う。頭・首の接続部分と首より下の長い髪には滑らかな遷移を入れる。
-
-`凹凸を減らして外形へなじませる` が既定でオン。顔保持オンの箱・球・顔側面円柱では、首から下の上下順序を保つ断面変形を使う。アーマチュアから測った胴体幅・奥行きを基準とし、断面内の半径を単調に圧縮する。襟から裾へ向かう順序と衣装の厚みを残し、上部で頭の基準倍率と面投影へ接続する。それ以外の立体モードは共通楕円体による変形を使う。`衣装の重なり保持` を下げるほど凹凸が小さくなる。顔・四肢との部位マスクの遷移を含む全体の自己交差を保証するものではない。
-
-形状9〜12の平面化は、人型輪郭を残し、スキニング後の全身を共通の薄い奥行きへ投影する。元の奥行きが大きい箇所ほど凹凸を均し、顔・髪・衣装の前後順を保つ。形状9だけ水平へ回転し、11は幅を52%、12は幅を115%にする。矩形の外周へは集約しない。表裏が重ならない小さな厚みを残し、閉じた補助面は使用しない。平面では形状保持の装飾も同じ投影へ含め、現在の骨姿勢で一致する接点を維持する。立体モードの顔の均等拡大・四肢収納・装飾の均等倍率とは別の挙動になる。ファーの追加描画も形状9以上では長さを抑える。
-
-形状9〜15をEditorで選ぶと腕を体側へ下ろす姿勢にする。「平面向けに腕を体側へ下ろす」で再適用できる。14/15はこの姿勢の表裏と各高さの輪郭幅を使い、頭・胴・脚を矩形の左右へ広げる。極端に細い先端は横倍率に上限を設ける。板・反物の外観データがまだない複製や、服・表情を更新した複製は「現在の服・表情で外観を再焼き込み」を使う。衣装や脚の隙間は閉じた補助メッシュで覆い、周囲の色で補う。
-
-この設定をオフにすると、従来の前後中央を均等倍率で保持する方式になる。外周は `胴体外周の形状への追従` で調整（既定0.12）。凹凸圧縮・均等保持ともに、全三角形の面積を一定にする拘束ソルバーではない。元からある交差・開口部や、顔と四肢の張り出しも残り得る。
-
-値をマテリアルから直接変更する場合は補助メッシュを含むすべてのShapeChangeマテリアルを同じ値にする。頭なし形状で保持をオフにすると顔も全面投影され、`顔の下端（焼き込み）` が使える。頭付き形状では頭の形を残す。
-
-## 穴・継ぎ目への対策と制約
-
-元の頂点だけの移動では、左右の脚の間・衣装の開口部を塞ぐ面は作れない。そのため既定では、Unityでアバターを周囲から描画して外観を焼き込み、閉じた補助メッシュを生成する。板・反物と、直立・顔保持・凹凸圧縮を有効にした立体は、不透明な補助面を内側から広げて外形を引き継ぐ。その他の立体設定はディザで切り替える。保持がオンのとき顔は元メッシュを残し、凹凸圧縮がオフの場合のみ胴体の前後中央も保持する。顔の後ろには滑らかな窪みを作り、境界の色を補間する。箱の角・円柱の縁には、急な折れを防ぐ小さな丸みがある。補助メッシュは16,384三角形。
-
-- 焼き込み部分はセットアップ時の服・表情。立体用の外観は複製素材で照明・影・反射を外して色を焼き込み、完成形の法線で陰影を付ける。元の素材は復元する。着替え後は `現在の服・表情で外観を再焼き込み` を実行する。保持オンの顔は元メッシュのBlendShapeとスキニングの変位を倍率付きで反映する。保持をオフにした全身形状の顔は画像になり、リップシンク・瞬きは追従しない。板・反物の表裏画像は従来の正面・背面撮影方式。
-- 途中の変形、頭の境界、残した四肢、アクセサリーの装着位置、PhysBoneとの組み合わせは個別調整が必要。任意アバターの無破綻を保証するものではない。
-- 外観の焼き込みが不要なら `閉じた補助メッシュで隙間を防ぐ` を外す。この場合、元のメッシュ密度・開口部が結果に残る。
-- UV5〜UV8（APIのchannel 4〜7）を専用データに使用する。既存データがある場合は停止し、上書きを明示した場合だけ複製側で使用する。
-- 準備したRendererはアバタールートをrootBoneにする。Boundsを広げ、カメラ外でもスキニングを更新するため、追加コストがある。
-- 複製側のAvatar Optimizer `Trace And Optimize` は削除する。他の最適化ツールによるUV削除、rootBone変更、メッシュ結合も無効にする。
-- StandardのOpaque（Albedo・Normal・Metallic/Smoothness・Occlusion・Emission）、通常版lilToonのOpaque / Cutout / Transparentと輪郭線、lilToon 2.4.1の `Hidden/lilToonFurTwoPass` に対応。Standardの透明・カットアウト、他のFur形式、Lite / Multi / Gem / Refraction / Tessellationやその他の独自シェーダーは未対応。
-- Android/Questアバターでは独自シェーダーを使用できない。UnityのプレビューはDX11で動くが、アップロード先はWindowsにする。
-
-## VRChatのAnimator
-
-セットアップ済みの複製を選び、使用する形状を表示して「現在の形状の On / Off Controller を作成」を実行すると、`ShapeToggle_XX.controller` を保存する。操作パラメータは `ShapeChange`（Bool、初期値Off）。OffとOnで同じ形状番号を使い、変形量を0と1の間で0.25秒かけて補間する。
-
-Avatars SDK を入れたプロジェクトでは、シーン内のセットアップ済み複製を選んで **現在の形状を Expressions Menu に追加** を押すと、表示中の形状を切り替えるトグルが作られます。既存の FX、Expression Parameters、Expressions Menu は複製してから設定を追加し、複製アバターに割り当てます。ShapeChange は同期 Bool で、初期値はオフです。既存の ShapeChange 制御と重複する場合やメニュー・同期パラメーター枠が足りない場合は、調整が必要な項目を表示します。
-
-生成したコントローラーを手動で統合する場合は、形状切替と **ShapeChange Locomotion** の両レイヤーを FX に組み込み、Expression Parameters と Expressions Menu に同じ ShapeChange Bool のトグルを設定します。
-
-平面向けは `Pose_Plane.anim` をActionレイヤー等へ、`Pose_Plane_FX.anim` をFXへ同時に組み込む。材質だけを変えても骨姿勢は変わらない。古い複製の姿勢Clipは「倍率・姿勢を更新してポーズClipを保存」で追加できる。既存ControllerやExpressions Menuへの組み込みは手動。
-
-生成した `Original.anim` / `Shape_00.anim`〜`Shape_15.anim` をFXレイヤーに組み込む。既存FXやExpressions Menuは自動変更しない。複製をアバターのルートとして使用する。マテリアルパラメーターは全対象Renderer（補助メッシュと形状保持アクセサリーを含む）に同期させる。
-
-鎮座は `Pose_Seated_00.anim`〜`Pose_Seated_05.anim` のうち選択形状と同じ番号をActionレイヤー等へ置き、対応する `_FX.anim` をFX側で同時に再生する。元姿勢へ戻す組は `Pose_Original.anim` / `Pose_Original_FX.anim`。Actionの有効化にはPlayable Layer Control等によるレイヤーウェイトの設定も必要。ボーン長・スケールを変えず、腕と脚のHumanoid muscleだけを記録する。手を腹へ、脚を前へ向けるポーズ（膨体の短い腕は胴の外へ向ける）で、既存の歩行・トラッキングとの遷移はアバター側で組み込む。Unityでの姿勢確認は実施するが、VRChat内の動作は別途確認すること。
-
-主な値: `_SCAmount` 0〜1、`_SCMode` 0〜15、`_SCArms` / `_SCLegs` 0=残す・1=収納（膨体は短い四肢）・2=非表示。形状番号は整数で変更し、別の形状へ移る場合は一度Amountを0へ戻す。マテリアル差し替えAnimationが既存FXにある場合は生成したマテリアルへ参照を直す。
-
-`Morph_Arms_0.anim` / `Morph_Arms_1.anim` と `Morph_Legs_0.anim` / `Morph_Legs_1.anim` を、それぞれFXの1D Blend Treeの0・1へ設定すると、腕・脚を独立したFloatパラメーターで収納できる。各Clipは該当四肢を「残す」に設定し、`_SCArmMorph` / `_SCLegMorph` のみ操作する。姿勢用の `_FX.anim` にも同じプロパティがあるため、同時使用時はモーフ用レイヤーを後段へ置く等、競合を調整する。Expressions Menu・既存Animatorへの組み込みは手動。膨体の新しい鎮座ポーズを使う場合は、専用複製のポーズClipを更新する。既存の生成済みClipはシェーダー更新だけでは書き換わらない。
-
-### 形状ごとの移動アニメーション
-
-新規の On / Off Controller、Expressions Menu、ワールド Contact のセットアップには、形状別の移動が入ります。導入済みの複製は `Setup Avatar` で **設定済みの FX に形状別の移動を追加** を実行します。既存の FX Controller を複製して移動レイヤーを足すので、表情メニューや Contact 設定を使い続けられます。単体の旧 `ShapeToggle_XX.controller` を使用している場合は、新しく生成した Controller を割り当てます。
-
-VRChat の `VelocityX` と `VelocityZ` で前後左右の移動と速さを取り、変形したメッシュの回転・浮き沈み・しなりに反映します。元の Humanoid リグ、既存の表情 FX、プレイヤーの視点と当たり判定を使います。膨体や反物の浮遊は、変形したモデルの見た目です。 [VRChat Animator Parameters](https://creators.vrchat.com/avatars/animator-parameters/) · [Playable Layers](https://creators.vrchat.com/avatars/playable-layers/)
-
-| 形状 | 動き |
-| --- | --- |
-| 00 立方体 | 底の縁に荷重を移しながら引きずる |
-| 01 直方体 | 左右の縁を交互に揺らし、低く滑る |
-| 02 頭付き立方体 | 頭を乗せた箱が小さく前後に傾く |
-| 03 膨体 | 停止中もゆっくり浮き沈みし、移動方向へ傾く |
-| 04 真球 | 進行方向に転がる |
-| 05 頭付き球体 | 着地で縮み、伸びながら弾む |
-| 06 円柱・顔上面 | 立ったまま水平に回って横滑りする |
-| 07 円柱・顔側面 | 横に倒れて樽のように転がる |
-| 08 コイン | 縁を傾けながら小さく旋回する |
-| 09 水平平面 | 低く滑空し、進行方向へ傾く |
-| 10 奥行圧縮 | 薄い面が進行に合わせてしなる |
-| 11 細幅平面 | 細い帯が停止中も揺れ、移動時に波が強くなる |
-| 12 幅広平面 | 板を左右へ切り返しながら滑る |
-| 13 縦圧縮 | 縮んだ形が伸び縮みして小さく跳ねる |
-| 14 長方形の板・紙 | 板全体があおられるように傾いて滑る |
-| 15 反物 | 反物を波が伝わり、揺れながら舞う |
+制作シーンへ入れるときは、パッケージの `Runtime/Prefabs/Avatar Cube.prefab` を配置します。サンプルの参加枠は一人分です。撮影中の本人の視点と声はブースに残るため、ブースには出口を残し、他のプレイヤーが入り込まない場所に置きます。観察者のアバター表示設定によって投影できない場合があります。 [Prefab の導入と検証範囲](Worlds~/README.md)
 
 ### 対応アバターをワールドの Contact で変形する
 
-Avatars / Base SDK 3.10.0 以降を使う。Setup Avatar で準備したシーン内の複製を選び、手動メニューで使う形状を表示して **現在の形状を Menu とワールド Contact に追加** を押す。セットアップ時にメニュー専用とどちらか一方を選ぶ。既に組み込んだ場合は、組み込む前の複製を使う。既存の表情 FX を引き継ぎ、足元に16形状と解除のワールド専用 Receiver を作る。シーンを保存すると設定が残る。
+**着用中の対応アバターをその場で変形させる**場合の手順です。両プロジェクトで **World Avatar Contact を含む ShapeChange Shader** を使います。VPM 1.3.3 を導入済みの場合は、対応するソース版へ切り替えてください。
 
-| ワールド側の Sender タグ | 動作 |
+ソース版を試すには、このリポジトリをクローンし、**Window → Package Manager → ＋ → Add package from disk…** からクローン先のトップにある `package.json` を指定します。VPM ですでに同じパッケージを管理している場合は、VCC または ALCOM で先にそのパッケージを外します。 [Unity のローカルパッケージ](https://docs.unity3d.com/2022.3/Documentation/Manual/upm-ui-local.html)
+
+1. **Avatar 側**では Avatars / Base SDK 3.10.0 以降を使います。シーン内の複製で手動メニューに入れる一形状を表示し、**現在の形状を Menu とワールド Contact に追加** を押します。シーンを保存し、複製をビルドします。
+2. **World 側**では Worlds SDK 3.10.6 のプロジェクトに **World Avatar Contact** サンプルをインポートします。**Tools → ShapeChange → Create World Contact Demo** で操作ボタンを作成します。
+3. **VRChat** で対応アバターを着て **Shape 00** を押すと立方体に変わります。**Shape 01**〜**Shape 15** で別の形状に切り替え、**Off** で元に戻します。
+
+対応アバターを検出するパネルでは `NTShapeChangeAvatarReady` の登録信号を使います。以前に16形状の Contact を設定したアバターには、ルートを選び **Tools → ShapeChange → Add Avatar Ready Contact** で信号を追加し、アバターを再アップロードします。 [サンプル手順](Samples~/World%20Avatar%20Contact/README.md) ・ [タグと表情の検証](Documentation~/usage-reference.md#対応アバターをワールドの-contact-で変形する)
+
+### ワールドの別の使い方
+
+- **ミラーとカラーパネルに16形状を表示する**場合は、ShapeChange Shader の **World Avatar Projector** サンプルを使います。来場者は着用アバターへの追加設定なしで参加できます。 [World Avatar Projector](Samples~/World%20Avatar%20Projector/README.md)
+- **ワールドに置いたモデルを変形する**場合は、Setup Avatar で作った Prefab と形状クリップをシーンの Animator から操作します。 [ワールド内に配置したモデルの形状変化](Documentation~/usage-reference.md#ワールド内に配置したモデルの形状変化)
+
+## 困ったとき
+
+| 状況 | 確認すること |
 | --- | --- |
-| `RadianNShapeChangeOn00`〜`RadianNShapeChangeOn15` | 押したプレイヤーの対応アバターを各形状にする。箱は `00`、真球は `04`、円盤は `08`。 |
-| `RadianNShapeChangeOff` | 対応アバターを元の形に戻す。 |
+| Avatar のセットアップが進まない | Humanoid の状態、素材、UV5〜8 の使用状況を Setup Avatar の診断欄で確認します。lilToon を後から入れた場合はパッケージを **Reimport** します。 |
+| Unity で変形できるが VRChat のメニューに出ない | 複製へ Expressions Menu を追加してシーンを保存し、SDK で同じ複製を選んでビルドします。 |
+| Worlds の立方体が出ない、顔が映らない | 二つの PC クライアントを同じテストルームへ入れます。押した本人がブースへ移ったことと、観察者のアバター表示・Safety 設定を確認します。 |
+| ワールドの **Shape 00** を押しても変形しない | **World Avatar Contact** のシーンで、Contact を追加した対応アバターを着用しているか確認します。登録者専用パネルでは追加の登録信号も確認します。 |
+| `Assembly with name 'ShapeChange.Editor' already exists` が出る | Unity を閉じ、VPM 版を 1.0.1 以降へ更新します。旧 `.unitypackage` の配布ファイルを別の場所に移していた場合は、その場所の旧配布ファイルをプロジェクト外へ退避します。編集済みファイルは先にバックアップします。 |
 
-Worlds SDK 3.10.6 のプロジェクトでは、Package Manager から **World Avatar Contact** をインポートし、`Tools > ShapeChange > Create World Contact Demo` を実行する。既存ボタンとの接続方法は [サンプルの手順](Samples~/World%20Avatar%20Contact/README.md) にある。押したクライアントでだけ、足元に Avatar 用 Sender が短時間だけ作動する。アバターは選んだ形状を `ShapeChangeMode` で同期し、Sender が消えた後も形状を保つ。異なる形状へ切り替えるときは変形量をいったんゼロへ戻す。ワールド側の `Off` はどの形状からも元へ戻す。本人の Expressions Menu はセットアップ時に選んだ一形状をオン・オフする。以前の一形状用セットアップも、該当タグと解除タグを受け取る。
+## 詳細資料
 
-表情を残すときは顔保持を有効にし、元の表情 FX で瞳の素材と口の BlendShape が変形後にも動くことを確認する。ワールドで本人の移動や運搬を演出する場合は、`VRCStation`、排出用の経路、物理オブジェクトをワールド側で組む。PC のローカルテストアバターでは本人の鏡を使い、観客視点の検証には観客が表示できるビルドを使う。 [VRChat Contacts](https://creators.vrchat.com/common-components/contacts/) · [VRC Station](https://creators.vrchat.com/worlds/components/vrc_station/) · [Local Avatar Testing](https://creators.vrchat.com/avatars/#local-avatar-testing)
+- [Avatar のパラメーター、顔・四肢・アクセサリーの設定](Documentation~/usage-reference.md#使用方法)
+- [既存 FX、Animator への手動組み込み](Documentation~/usage-reference.md#vrchatのanimator)
+- [ShapeChange Worlds の表示、制約、PC 実機検証](Worlds~/README.md)
+- [Unity の検証メニューと出力ファイル](Documentation~/usage-reference.md#検証)
 
-## ワールドに入室したプレイヤーの形状変化
-
-Worlds SDK のプロジェクトでは、Unity の Package Manager から **World Avatar Projector** サンプルをインポートできます。モードを選んだプレイヤーの着用アバターを、ミラーの立体表示とパネルのカラー表示で確認できます。モードと対象プレイヤーは参加者間で共有し、アバターへの事前導入は不要です。
-
-サンプルは PC 版 VRChat の Built-in Render Pipeline 向けです。Mode 00–08・14・15 には閉じた補助メッシュを使い、Mode 09–13 には着用中のモデルの頂点を使います。頭付きモードの頭と膨体の四肢は、Humanoid ボーンの現在位置から部位を推定して追従します。
-
-ミラーの立体像には前後の撮影色を使います。対応する素材の `_MainTex`、UV、`_Color` を読み、隠れた部分や側面の色を補間します。Worlds SDK から取得できるのは現在のボーン位置・回転で、元の頂点ウェイトやバインドポーズを使う処理は準備済みの Avatar 版で行います。別の参加者が撮影範囲に近い場合、共有レイヤーから描画するクライアントでは変形像を一時停止します。
-
-## ワールド内に配置したモデルの形状変化
-
-1. ワールドで使用できるHumanoidモデルを `Setup Avatar` で準備し、生成されたPrefabをワールドシーンに置く。Clipのバインド先を保つため、Animatorを準備済みPrefabのルートに置く。
-2. 目的の形状の `ShapeToggle_XX.controller` をルートのAnimatorへ設定する。ワールド側のイベントから `ShapeChange` のBoolを操作する。平面向けの骨姿勢が必要なら `Pose_Plane.anim` も同じ操作で適用する。
-3. 別の形状に切り替える構成では、Offへ戻ってから次の形状番号を使用する。素材の変形量は取得したClipを使って全対象Rendererに同期させる。
-
-変形は描画に適用される。ギミックの当たり判定や複数プレイヤー間の同期は、必要に応じてワールド側で設定する。
-
-## 検証
-
-`Tools > ShapeChange > Validate and Render Preview` を実行。GPU上の座標・法線・変形量0の不変性、UVデータ、13形状の描画、実メッシュの保護領域の面積と顔の対応を確認する。面投影対象は顔の面内（形状6はXZ、その他はXY）の均等倍率と正の奥行き、その他の頭部は3Dの均等倍率を検査する。709項目の頭部小回帰には、側面円柱で補助面が顔を隠さないことも含む。全16モード・5段階・3模擬姿勢・頭/腕/脚の720条件では、UV接線が実変形面の方向に合うことを確認する。共通の変形場は26方向・5半径・4段階の変形量で、局所的な向きが反転しないことをGPUで確認する。顔・四肢の保持境界や、すべての三角形同士の衝突を検証するものではない。保存先はプロジェクト直下の `Outputs/ShapeChangeValidation` とし、Unityによる画像インポートと出力書込みの競合を避ける。`validation.txt`、`surface-area.csv`、`contact-sheet.png`、`cube-front.png`、`sphere-front.png` を更新する。画像番号00は元、01〜13は形状0〜12、14は中間変形、15は四肢非表示。
-
-参考: [lilToon](https://github.com/lilxyzw/lilToon)、[Unity BakeMesh](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/SkinnedMeshRenderer.BakeMesh.html)、[VRChat Androidの制限](https://creators.vrchat.com/platforms/android/quest-content-limitations/)。
+VPM CLI では `vpm add repo https://radiann-kswg.github.io/VRCShader_ShapeChange/index.json` で登録し、`vpm add package net.numbertales-radiann.shapechange -p "<導入先のプロジェクト>"` で Avatar 版を追加できます。
 
 ## 開発用リポジトリからの更新
 
-シェーダーとツールは、非公開の開発用リポジトリ `VRCShader_ShapeChange-Develop`（Unity プロジェクト）で調整している。このリポジトリには、開発側の配布リスト（`Tools > ShapeChange > Export Shader Only` の明示リスト）にあるファイルだけを、次のスクリプトで写す。アバターのモデル、モデルから作った生成物、開発用の記録は写さない。
+開発プロジェクトから、**Tools → ShapeChange → Export Shader Only** の配布対象を取り込みます。
 
 ```sh
 py .github/scripts/sync_from_dev.py <開発用リポジトリのルート>
 ```
 
-`package.json` の `version` を上げて `main` へ push すると、[Release ワークフロー](.github/workflows/release.yml) がリリースの zip を作り、VPM のリスティングを更新する。
+Avatar 版はルートの `package.json` のバージョンを上げ、`main` への push でリリースを作成します。Worlds 版は `Worlds~/package.json` を更新し、`package: worlds` を指定して Release ワークフローを手動実行します。どちらも共通の VPM 一覧に掲載されます。 [Release ワークフロー](.github/workflows/release.yml)
 
 ## ライセンス
 
-[MIT License](LICENSE.md)。lilToon のカスタムシェーダー機構を使っている（[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）。
+[MIT License](LICENSE.md)。lilToon のカスタムシェーダー機構を使っています。 [サードパーティーの表記](THIRD-PARTY-NOTICES.md)
