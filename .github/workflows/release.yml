@@ -1,9 +1,15 @@
-# package.json の version にまだリリースが無ければ、zip を作ってリリースする。
+# 選んだ package.json の version にまだリリースが無ければ、zip を作ってリリースする。
 # そのあと、全リリースから VPM のリスティングを作り直して gh-pages ブランチへ置く。
 name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      package:
+        description: Package to release
+        type: choice
+        default: avatar
+        options: [avatar, worlds]
   push:
     branches: [main]
     paths: [package.json]
@@ -25,15 +31,31 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Create the release if this version has none
+        env:
+          RELEASE_PACKAGE: ${{ inputs.package || 'avatar' }}
         run: |
-          name=$(jq -r .name package.json)
-          version=$(jq -r .version package.json)
-          if gh release view "$version" >/dev/null 2>&1; then
-            echo "リリース $version は作成済み"
+          manifest=package.json
+          tree=HEAD
+          tag_prefix=
+          release_flags=()
+          if [[ "$RELEASE_PACKAGE" == worlds ]]; then
+            manifest=Worlds~/package.json
+            tree=HEAD:Worlds~
+            tag_prefix=worlds-v
+            release_flags=(--prerelease)
+            test -f 'Worlds~/Runtime/Prefabs/Avatar Cube.prefab'
+            test -f 'Worlds~/Samples~/Avatar Cube Preview/Avatar Cube Preview.unity'
+          fi
+          name=$(jq -er .name "$manifest")
+          version=$(jq -er .version "$manifest")
+          tag="$tag_prefix$version"
+          archive="$name-$version.zip"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "リリース $tag は作成済み"
           else
             # .github などは .gitattributes の export-ignore で zip から外れる
-            git archive --format=zip -o "$name-$version.zip" HEAD
-            gh release create "$version" "$name-$version.zip" --title "$version" --generate-notes --target "$GITHUB_SHA"
+            git archive --format=zip -o "$archive" "$tree"
+            gh release create "$tag" "$archive" --title "$tag" --generate-notes --target "$GITHUB_SHA" "${release_flags[@]}"
           fi
 
       - name: Build the VPM listing

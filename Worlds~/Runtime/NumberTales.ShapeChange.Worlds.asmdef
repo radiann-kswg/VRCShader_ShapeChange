@@ -1,0 +1,9 @@
+{
+    "name": "NumberTales.ShapeChange.Worlds",
+    "references": [
+        "UdonSharp.Runtime",
+        "VRC.Udon",
+        "VRC.SDK3",
+        "VRC.SDKBase"
+    ]
+}

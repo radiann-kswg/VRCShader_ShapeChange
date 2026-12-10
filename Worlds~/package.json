@@ -1,0 +1,25 @@
+{
+  "name": "net.numbertales-radiann.shapechange.worlds",
+  "displayName": "ShapeChange Worlds",
+  "version": "0.2.0",
+  "unity": "2022.3",
+  "description": "着用アバターに追加設定せず、Humanoid ボーンの姿勢に追従する立方体へ衣装と表情をライブ投影する VRChat Worlds 用の試作。PC の Built-in Render Pipeline 向け。\n\nA VRChat Worlds preview that retargets the participating avatar's humanoid pose and live appearance to a cube. For PC and the Built-in Render Pipeline.",
+  "license": "MIT",
+  "author": {
+    "name": "ラジアン（柏木主税） / RadianN_kswg",
+    "url": "https://database.numbertales-radiann.net/"
+  },
+  "keywords": ["vrchat", "worlds", "udon", "shape"],
+  "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/Worlds~/README.md",
+  "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+  "samples": [
+    {
+      "displayName": "Avatar Cube Preview",
+      "description": "Standalone VRChat test scene with the participation button, capture booth and live face projection.",
+      "path": "Samples~/Avatar Cube Preview"
+    }
+  ],
+  "vpmDependencies": {
+    "com.vrchat.worlds": ">=3.10.6 <3.11.0"
+  }
+}
