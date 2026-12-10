@@ -28,6 +28,8 @@ namespace ShapeChange
         const string ResetInput = "ShapeChangeWorldOff";
         const string ActivateTagPrefix = "RadianNShapeChangeOn";
         const string ResetTag = "RadianNShapeChangeOff";
+        const string WorldReadyTag = "NTShapeChangeAvatarReady";
+        const string WorldReadyMenu = "Tools/ShapeChange/Add Avatar Ready Contact";
 #endif
 
         internal static bool CanInstall(GameObject root) =>
@@ -126,6 +128,61 @@ namespace ShapeChange
 
 #if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
         public static void InstallWorldContacts(GameObject root, int mode) => Install(root, mode, true);
+
+        [MenuItem(WorldReadyMenu, true)]
+        static bool CanAddWorldReadyContact() => ExistingWorldContacts(Selection.activeGameObject);
+
+        [MenuItem(WorldReadyMenu)]
+        static void AddWorldReadyContact()
+        {
+            var contacts = ExistingWorldContacts(Selection.activeGameObject);
+            if (!contacts)
+                throw new InvalidOperationException("ワールド Contact を設定済みで、Ready Contact が未追加のアバターを選んでください。");
+
+            var marker = CreateWorldReadySender(contacts);
+            Undo.RegisterCreatedObjectUndo(marker, "Add ShapeChange Avatar Ready Contact");
+            EditorSceneManager.MarkSceneDirty(contacts.gameObject.scene);
+            Debug.Log("ShapeChange の Ready Contact を追加しました。VRChat で使用するにはアバターを再アップロードしてください。", marker);
+        }
+
+        static Transform ExistingWorldContacts(GameObject root)
+        {
+            var controller = ExistingFx(root, out _, out _);
+            if (!controller || !controller.layers.Any(layer => layer.name == WorldLayer) ||
+                !controller.parameters.Any(parameter => parameter.name == ModeParameter &&
+                    parameter.type == AnimatorControllerParameterType.Int) || HasWorldReadySender(root)) return null;
+
+            var contacts = root.transform.Find(WorldLayer);
+            if (!contacts || !contacts.gameObject.activeSelf || contacts.Find(WorldReadyTag)) return null;
+
+            var receivers = contacts.GetComponentsInChildren<VRCContactReceiver>(true);
+            bool HasReceiver(string input, string tag) => receivers.Any(receiver =>
+                receiver.enabled && receiver.gameObject.activeSelf && receiver.transform.parent == contacts &&
+                receiver.parameter == input && receiver.collisionTags != null && receiver.collisionTags.Contains(tag) &&
+                (receiver.contentTypes & DynamicsUsageFlags.World) != 0);
+
+            if (!HasReceiver(ResetInput, ResetTag)) return null;
+            for (int mode = 0; mode < ShapeChangeSetup.Modes.Length; mode++)
+            {
+                string suffix = mode.ToString("D2");
+                if (!HasReceiver(ActivateInput + suffix, ActivateTagPrefix + suffix)) return null;
+            }
+            return contacts;
+        }
+
+        static bool HasWorldReadySender(GameObject root) => root.GetComponentsInChildren<VRCContactSender>(true)
+            .Any(sender => sender.collisionTags != null && sender.collisionTags.Contains(WorldReadyTag));
+
+        static GameObject CreateWorldReadySender(Transform parent)
+        {
+            var marker = new GameObject(WorldReadyTag);
+            marker.transform.SetParent(parent, false);
+            var sender = marker.AddComponent<VRCContactSender>();
+            sender.shapeType = ContactBase.ShapeType.Sphere;
+            sender.radius = .15f;
+            sender.collisionTags = new List<string> { WorldReadyTag };
+            return marker;
+        }
 #endif
 
         static void Install(GameObject root, int mode, bool withWorldContacts)
@@ -172,6 +229,7 @@ namespace ShapeChange
 #if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
             if (withWorldContacts &&
                 (root.transform.Find(WorldLayer) ||
+                 HasWorldReadySender(root) ||
                  existingParameters.Any(item => item != null && IsWorldInput(item.name)) ||
                  root.GetComponentsInChildren<VRCContactReceiver>(true).Any(item => IsWorldInput(item.parameter)) ||
                  (sourceFx && (sourceFx.parameters.Any(item => IsWorldInput(item.name)) ||
@@ -271,6 +329,7 @@ namespace ShapeChange
                     for (int i = 0; i < ShapeChangeSetup.Modes.Length; i++)
                         AddWorldReceiver(contactsRoot.transform, ActivateInput + i.ToString("D2"), ActivateTagPrefix + i.ToString("D2"));
                     AddWorldReceiver(contactsRoot.transform, ResetInput, ResetTag);
+                    CreateWorldReadySender(contactsRoot.transform);
                 }
 #endif
             }
