@@ -400,7 +400,45 @@ namespace ShapeChange
              }
              if(failures>0)throw new Exception("Posed UV tangents differ from the actual surface: "+failures+" / "+checks+"; worstDegrees="+worst+"\n"+details);
              report.AppendLine("PASS: "+checks+" posed UV tangents agree with surface differentials across all 16 modes, 5 stages, 3 poses and head/arm/leg regions; worstDegrees="+worst+".");
+             CheckPlaneNormalBlend(probe,input,sample,report);
             }finally{RenderTexture.active=previous;ShaderUtil.allowAsyncCompilation=async;Object.DestroyImmediate(probe);Object.DestroyImmediate(input);Object.DestroyImmediate(read);rt.Release();Object.DestroyImmediate(rt);}
+        }
+
+        static void CheckPlaneNormalBlend(Material probe,Texture2D input,Func<Color[]> sample,StringBuilder report)
+        {
+            input.SetPixels(Enumerable.Repeat(new Color(.12f,.41f,.075f,0),input.width).ToArray());
+            input.Apply();
+            probe.SetMatrix("_ProbePose",Matrix4x4.identity);
+            probe.SetFloat("_SCAmount",1);
+
+            for(int mode=9;mode<=15;mode++)
+            {
+                // Turning mode 9 by 90 degrees aligns its deformed tangent with the original normal.
+                var sourceNormal=mode==9?Vector3.forward:new Vector3(.31f,.47f,.83f).normalized;
+                var sourceTangent=Vector3.Cross(sourceNormal,Vector3.right).normalized;
+                probe.SetVector("_ProbeRestNormal",sourceNormal);
+                probe.SetVector("_ProbeRestTangent",sourceTangent);
+                probe.SetFloat("_SCMode",mode);
+                probe.SetFloat("_SCNormalBlend",1);
+                probe.SetFloat("_ProbeNormal",1);
+                var deformedNormal=RGB(sample()[0]);
+
+                foreach(float blend in new[]{0f,.5f})
+                {
+                    probe.SetFloat("_SCNormalBlend",blend);
+                    probe.SetFloat("_ProbeNormal",1);
+                    var normal=RGB(sample()[0]);
+                    probe.SetFloat("_ProbeNormal",2);
+                    var tangent=RGB(sample()[0]);
+                    var expected=Vector3.Lerp(sourceNormal,deformedNormal,blend).normalized;
+                    bool correctNormal=(normal-expected).sqrMagnitude<.000001f;
+                    bool orthonormal=Mathf.Abs(tangent.sqrMagnitude-1)<.001f && Mathf.Abs(Vector3.Dot(normal,tangent))<.001f;
+                    bool preservesTangent=blend>0 || (tangent-sourceTangent).sqrMagnitude<.000001f;
+                    if(!correctNormal || !orthonormal || !preservesTangent)
+                        throw new Exception("Plane normal blend or tangent frame is incorrect: mode="+mode+" blend="+blend);
+                }
+            }
+            report.AppendLine("PASS: modes 9-15 respect plane normal blend and keep unit, perpendicular tangents.");
         }
 
         static void CheckPlaneProjection(StringBuilder report)

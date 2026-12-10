@@ -756,6 +756,17 @@ float3 SCDeformedNormal(float3 normal,float3 targetNormal,float3 p,float3 masks,
     return SCNormalize(lerp(normal,targetNormal,saturate(_SCNormalBlend)),targetNormal);
 }
 
+void SCBlendPlaneBasis(float3 sourceNormal,float3 sourceTangent,inout float3 normal,inout float3 tangent)
+{
+    float blend=saturate(_SCNormalBlend);
+    if(blend>=1.0)return;
+
+    normal=SCNormalize(lerp(sourceNormal,normal,blend),normal);
+    float3 blendedTangent=lerp(sourceTangent,tangent,blend);
+    float3 axis=abs(normal.y)<0.9?float3(0,1,0):float3(1,0,0);
+    tangent=SCNormalize(blendedTangent-normal*dot(normal,blendedTangent),normalize(cross(axis,normal)));
+}
+
 void SCDeform(inout float4 vertex, inout float3 normal, inout float4 tangent,
     float2 uv4, float2 uv5, float2 uv6, float2 uv7,
     float3 restPosition,float3 restNormal,float3 restTangent,float restReady)
@@ -765,6 +776,7 @@ void SCDeform(inout float4 vertex, inout float3 normal, inout float4 tangent,
     float height = max(abs(_SCFrame.w),1e-4);
     float3 p = float3(uv4,uv5.x);
     float3 masks = saturate(float3(uv5.y,uv6));
+    float3 sourceNormal=normal,sourceTangent=tangent.xyz;
     if(_SCMode>=13)
     {
         float3 posed=(vertex.xyz-_SCFrame.xyz)/height;
@@ -784,6 +796,7 @@ void SCDeform(inout float4 vertex, inout float3 normal, inout float4 tangent,
             mapped.xz+=float2(0.35,1)*SCClothWave(mapped.y,amount);
         }
         vertex.xyz=mapped*height+_SCFrame.xyz;
+        SCBlendPlaneBasis(sourceNormal,sourceTangent,normal,tangent.xyz);
         return;
     }
     if(SCOriginalFlat())
@@ -794,6 +807,7 @@ void SCDeform(inout float4 vertex, inout float3 normal, inout float4 tangent,
         vertex.xyz=SCFlatPosition(posed,amount)*height+_SCFrame.xyz;
         normal=normalize(SCFlatRotate(normal/scale,amount));
         tangent.xyz=normalize(SCFlatRotate(tangent.xyz*scale,amount));
+        SCBlendPlaneBasis(sourceNormal,sourceTangent,normal,tangent.xyz);
         return;
     }
     SCShape shape=SCGetShape();
