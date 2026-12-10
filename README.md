@@ -107,7 +107,7 @@ Avatars SDK を入れたプロジェクトでは、シーン内のセットア�
 
 ### 形状ごとの移動アニメーション
 
-新規の On / Off Controller、Expressions Menu のセットアップには、形状別の移動が入ります。導入済みの複製は `Setup Avatar` で **設定済みの FX に形状別の移動を追加** を実行します。既存の FX Controller を複製して移動レイヤーを足すので、表情メニューを使い続けられます。単体の旧 `ShapeToggle_XX.controller` を使用している場合は、新しく生成した Controller を割り当てます。
+新規の On / Off Controller、Expressions Menu、ワールド Contact のセットアップには、形状別の移動が入ります。導入済みの複製は `Setup Avatar` で **設定済みの FX に形状別の移動を追加** を実行します。既存の FX Controller を複製して移動レイヤーを足すので、表情メニューや Contact 設定を使い続けられます。単体の旧 `ShapeToggle_XX.controller` を使用している場合は、新しく生成した Controller を割り当てます。
 
 VRChat の `VelocityX` と `VelocityZ` で前後左右の移動と速さを取り、変形したメッシュの回転・浮き沈み・しなりに反映します。元の Humanoid リグ、既存の表情 FX、プレイヤーの視点と当たり判定を使います。膨体や反物の浮遊は、変形したモデルの見た目です。 [VRChat Animator Parameters](https://creators.vrchat.com/avatars/animator-parameters/) · [Playable Layers](https://creators.vrchat.com/avatars/playable-layers/)
 
@@ -129,6 +129,19 @@ VRChat の `VelocityX` と `VelocityZ` で前後左右の移動と速さを取�
 | 13 縦圧縮 | 縮んだ形が伸び縮みして小さく跳ねる |
 | 14 長方形の板・紙 | 板全体があおられるように傾いて滑る |
 | 15 反物 | 反物を波が伝わり、揺れながら舞う |
+
+### 対応アバターをワールドの Contact で変形する
+
+Avatars / Base SDK 3.10.0 以降を使う。Setup Avatar で準備したシーン内の複製を選び、手動メニューで使う形状を表示して **現在の形状を Menu とワールド Contact に追加** を押す。セットアップ時にメニュー専用とどちらか一方を選ぶ。既に組み込んだ場合は、組み込む前の複製を使う。既存の表情 FX を引き継ぎ、足元に16形状と解除のワールド専用 Receiver を作る。シーンを保存すると設定が残る。
+
+| ワールド側の Sender タグ | 動作 |
+| --- | --- |
+| `RadianNShapeChangeOn00`〜`RadianNShapeChangeOn15` | 押したプレイヤーの対応アバターを各形状にする。箱は `00`、真球は `04`、円盤は `08`。 |
+| `RadianNShapeChangeOff` | 対応アバターを元の形に戻す。 |
+
+Worlds SDK 3.10.6 のプロジェクトでは、Package Manager から **World Avatar Contact** をインポートし、`Tools > ShapeChange > Create World Contact Demo` を実行する。既存ボタンとの接続方法は [サンプルの手順](Samples~/World%20Avatar%20Contact/README.md) にある。押したクライアントでだけ、足元に Avatar 用 Sender が短時間だけ作動する。アバターは選んだ形状を `ShapeChangeMode` で同期し、Sender が消えた後も形状を保つ。異なる形状へ切り替えるときは変形量をいったんゼロへ戻す。ワールド側の `Off` はどの形状からも元へ戻す。本人の Expressions Menu はセットアップ時に選んだ一形状をオン・オフする。以前の一形状用セットアップも、該当タグと解除タグを受け取る。
+
+表情を残すときは顔保持を有効にし、元の表情 FX で瞳の素材と口の BlendShape が変形後にも動くことを確認する。ワールドで本人の移動や運搬を演出する場合は、`VRCStation`、排出用の経路、物理オブジェクトをワールド側で組む。PC のローカルテストアバターでは本人の鏡を使い、観客視点の検証には観客が表示できるビルドを使う。 [VRChat Contacts](https://creators.vrchat.com/common-components/contacts/) · [VRC Station](https://creators.vrchat.com/worlds/components/vrc_station/) · [Local Avatar Testing](https://creators.vrchat.com/avatars/#local-avatar-testing)
 
 ## ワールドに入室したプレイヤーの形状変化
 

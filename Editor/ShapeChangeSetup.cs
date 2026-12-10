@@ -268,6 +268,14 @@ namespace ShapeChange
                             ShapeChangeAvatarExpressions.Install(preview, mode);
                             ShowNotification(new GUIContent("複製の Expressions Menu に追加しました"));
                         });
+#if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
+                    if (GUILayout.Button("現在の形状を Menu とワールド Contact に追加"))
+                        PreviewAction(() =>
+                        {
+                            ShapeChangeAvatarExpressions.InstallWorldContacts(preview, mode);
+                            ShowNotification(new GUIContent("複製にワールド連動を追加しました"));
+                        });
+#endif
                     if (ShapeChangeAvatarExpressions.CanInstallLocomotion(preview) &&
                         GUILayout.Button("設定済みの FX に形状別の移動を追加"))
                     {

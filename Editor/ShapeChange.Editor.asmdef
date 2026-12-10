@@ -6,6 +6,11 @@
             "name": "com.vrchat.avatars",
             "expression": "",
             "define": "SHAPECHANGE_VRCSDK_AVATARS"
+        },
+        {
+            "name": "com.vrchat.base",
+            "expression": "3.10.0",
+            "define": "SHAPECHANGE_VRCSDK_WORLD_CONTACTS"
         }
     ]
 }

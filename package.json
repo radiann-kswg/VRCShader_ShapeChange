@@ -24,6 +24,11 @@
       "displayName": "World Avatar Projector",
       "description": "Optional VRChat Worlds setup for shared avatar deformation in a mirror and a textured avatar display.",
       "path": "Samples~/World Avatar Projector"
+    },
+    {
+      "displayName": "World Avatar Contact",
+      "description": "VRChat Worlds buttons that change the pressing player's prepared ShapeChange avatar.",
+      "path": "Samples~/World Avatar Contact"
     }
   ],
   "vpmDependencies": {},
