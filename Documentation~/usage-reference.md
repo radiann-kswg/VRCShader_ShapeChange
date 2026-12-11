@@ -2,7 +2,7 @@
 
 Avatar 版の変形設定、手動での FX 組み込み、ワールド用サンプルと検証方法をまとめています。初めて使う場合は、先にリポジトリトップの手順で立方体を試してください。 [はじめて使う](../README.md)
 
-> Avatar の移動アニメーションとワールド Contact は、VPM 1.3.3 より新しいソースに含まれます。導入する版の対応機能を確認してください。
+> Expressions の複数形状登録・解除、Avatar の移動アニメーション、ワールド Contact は **ShapeChange Shader 1.4.0** 以降に含まれます。 [VPM からの導入](../README.md#導入とプレビュー)
 
 ## 使用方法
 
@@ -74,9 +74,9 @@ Avatar 版の変形設定、手動での FX 組み込み、ワールド用サン
 
 セットアップ済みの複製を選び、使用する形状を表示して「現在の形状の On / Off Controller を作成」を実行すると、`ShapeToggle_XX.controller` を保存する。操作パラメータは `ShapeChange`（Bool、初期値Off）。OffとOnで同じ形状番号を使い、変形量を0と1の間で0.25秒かけて補間する。
 
-Avatars SDK を入れたプロジェクトでは、シーン内のセットアップ済み複製を選んで **現在の形状を Expressions Menu に追加** を押すと、表示中の形状を切り替えるトグルが作られます。既存の FX、Expression Parameters、Expressions Menu は複製してから設定を追加し、複製アバターに割り当てます。ShapeChange は同期 Bool で、初期値はオフです。既存の ShapeChange 制御と重複する場合やメニュー・同期パラメーター枠が足りない場合は、調整が必要な項目を表示します。
+Setup Avatar で Expressions に登録した形状は、親メニュー1枠と同期 Int `ShapeChangeMode` を共用します。初期値 `0` は元の外観で、各トグルは `形状番号 + 1` を設定します。旧版の同期 Bool `ShapeChange` による登録は、最初の追加・解除時に移行します。最後の登録を解除すると、手動切り替え用のメニュー、パラメーター、FX を外します。ワールド Contact を設定済みの場合は、Contact 用のパラメーターと FX を引き続き使います。 [Expressions の登録・解除手順](../README.md#expressions-に形状を登録解除する)
 
-生成したコントローラーを手動で統合する場合は、形状切替と **ShapeChange Locomotion** の両レイヤーを FX に組み込み、Expression Parameters と Expressions Menu に同じ ShapeChange Bool のトグルを設定します。
+単一形状用の `ShapeToggle_XX.controller` を手動で統合する場合は、形状切替と **ShapeChange Locomotion** の両レイヤーを FX に組み込み、Expression Parameters と Expressions Menu に同じ `ShapeChange` Bool のトグルを設定します。
 
 平面向けは `Pose_Plane.anim` をActionレイヤー等へ、`Pose_Plane_FX.anim` をFXへ同時に組み込む。材質だけを変えても骨姿勢は変わらない。古い複製の姿勢Clipは「倍率・姿勢を更新してポーズClipを保存」で追加できる。既存ControllerやExpressions Menuへの組み込みは手動。
 
@@ -122,7 +122,7 @@ Avatars / Base SDK 3.10.0 以降を使う。Setup Avatar で準備したシー�
 | `RadianNShapeChangeOn00`〜`RadianNShapeChangeOn15` | 押したプレイヤーの対応アバターを各形状にする。箱は `00`、真球は `04`、円盤は `08`。 |
 | `RadianNShapeChangeOff` | 対応アバターを元の形に戻す。 |
 
-Worlds SDK 3.10.6 のプロジェクトでは、Package Manager から **World Avatar Contact** をインポートし、`Tools > ShapeChange > Create World Contact Demo` を実行する。既存ボタンとの接続方法は [サンプルの手順](../Samples~/World%20Avatar%20Contact/README.md) にある。押したクライアントでだけ、足元に Avatar 用 Sender が短時間だけ作動する。アバターは選んだ形状を `ShapeChangeMode` で同期し、Sender が消えた後も形状を保つ。異なる形状へ切り替えるときは変形量をいったんゼロへ戻す。ワールド側の `Off` はどの形状からも元へ戻す。本人の Expressions Menu はセットアップ時に選んだ一形状をオン・オフする。以前の一形状用セットアップも、該当タグと解除タグを受け取る。
+Worlds SDK 3.10.6 のプロジェクトでは、Package Manager から **World Avatar Contact** をインポートし、`Tools > ShapeChange > Create World Contact Demo` を実行する。既存ボタンとの接続方法は [サンプルの手順](../Samples~/World%20Avatar%20Contact/README.md) にある。押したクライアントでだけ、足元に Avatar 用 Sender が短時間だけ作動する。アバターは選んだ形状を `ShapeChangeMode` で同期し、Sender が消えた後も形状を保つ。異なる形状へ切り替えるときは変形量をいったんゼロへ戻す。ワールド側の `Off` はどの形状からも元へ戻す。本人は **Expressions → ShapeChange** で登録済みの形状を切り替え、選択中の形状をオフにできる。Contact からは全16形状を選べる。以前の一形状用セットアップも、該当タグと解除タグを受け取る。
 
 ワールド連動の新規セットアップには、対応アバターをワールド側が検出するための `NTShapeChangeAvatarReady` Sender が含まれます。対応者専用パネルを使う場合、既存の16形状対応アバターにはルートを選んで `Tools > ShapeChange > Add Avatar Ready Contact` から追加できます。アップロード済みのアバターに反映するには、設定を追加したアバターを再アップロードします。
 

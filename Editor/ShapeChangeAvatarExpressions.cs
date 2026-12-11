@@ -22,8 +22,9 @@ namespace ShapeChange
         const string ToggleLayer = "ShapeChange";
         const string Parameter = ShapeChangeAnimations.ToggleParameter;
         const string ModeParameter = ShapeChangeLocomotion.ModeParameter;
-#if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
+        const string ModesMenuName = "ShapeChange Modes";
         const string WorldLayer = "ShapeChange World Contacts";
+#if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
         const string ActivateInput = "ShapeChangeWorldOn";
         const string ResetInput = "ShapeChangeWorldOff";
         const string ActivateTagPrefix = "RadianNShapeChangeOn";
@@ -36,7 +37,34 @@ namespace ShapeChange
             root && !EditorApplication.isPlayingOrWillChangePlaymode && root.scene.IsValid() &&
             !EditorUtility.IsPersistent(root) && root.GetComponent<VRCAvatarDescriptor>();
 
-        public static void Install(GameObject root, int mode) => Install(root, mode, false);
+        public static void Install(GameObject root, int mode) => Install(root, new[] { mode });
+
+        public static void Install(GameObject root, params int[] modes) => Configure(root, modes, false, false);
+
+        public static void Remove(GameObject root, int mode) => Configure(root, new[] { mode }, false, true);
+
+        internal static bool HasShapeSelector(GameObject root)
+        {
+            var controller = ExistingFx(root, out _, out _);
+            return controller && controller.layers.Any(layer => layer.name == ToggleLayer);
+        }
+
+        internal static bool IsRegistered(GameObject root, int mode)
+        {
+            if (!CanInstall(root)) return false;
+            var descriptor = root.GetComponent<VRCAvatarDescriptor>();
+            if (!descriptor.customExpressions || !descriptor.expressionsMenu) return false;
+            var menu = descriptor.expressionsMenu;
+            int index = FindRegistration(menu);
+            if (index < 0) return false;
+            var control = menu.controls[index];
+            if (IsModeMenu(menu, control))
+                return ReadModes(control.subMenu).Contains(mode);
+            if (control.parameter.name == ModeParameter) return control.value == mode + 1;
+            var controller = ExistingFx(root, out _, out _);
+            var shape = controller ? controller.layers.FirstOrDefault(layer => layer.name == ToggleLayer) : null;
+            return shape?.stateMachine && ReadManualMode(shape.stateMachine) == mode;
+        }
 
         internal static bool CanInstallLocomotion(GameObject root)
         {
@@ -112,22 +140,25 @@ namespace ShapeChange
             return layers[fxIndex].isDefault ? null : layers[fxIndex].animatorController as AnimatorController;
         }
 
-        static int ExistingManualMode(AnimatorStateMachine shape)
+        static int ExistingManualMode(AnimatorStateMachine shape) => ReadManualMode(shape) ??
+            throw new InvalidOperationException("既存の ShapeChange On クリップの形状番号を確認できません。");
+
+        static int? ReadManualMode(AnimatorStateMachine shape)
         {
-            var on = shape.states.Select(item => item.state).SingleOrDefault(state => state.name == "On");
+            var on = shape.states.Select(item => item.state).FirstOrDefault(state => state.name == "On");
             if (!(on?.motion is AnimationClip clip))
-                throw new InvalidOperationException("既存の ShapeChange On クリップを確認できません。");
+                return null;
             var values = AnimationUtility.GetCurveBindings(clip).Where(binding => binding.propertyName == "material._SCMode")
                 .SelectMany(binding => AnimationUtility.GetEditorCurve(clip, binding).keys).Select(key => key.value)
                 .Distinct().ToArray();
             if (values.Length != 1 || values[0] != Mathf.Round(values[0]) ||
                 values[0] < 0 || values[0] >= ShapeChangeSetup.Modes.Length)
-                throw new InvalidOperationException("既存の ShapeChange On クリップの形状番号を確認できません。");
+                return null;
             return (int)values[0];
         }
 
 #if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
-        public static void InstallWorldContacts(GameObject root, int mode) => Install(root, mode, true);
+        public static void InstallWorldContacts(GameObject root, int mode) => Configure(root, new[] { mode }, true, false);
 
         [MenuItem(WorldReadyMenu, true)]
         static bool CanAddWorldReadyContact() => ExistingWorldContacts(Selection.activeGameObject);
@@ -185,11 +216,13 @@ namespace ShapeChange
         }
 #endif
 
-        static void Install(GameObject root, int mode, bool withWorldContacts)
+        static void Configure(GameObject root, int[] modes, bool installWorldContacts, bool remove)
         {
             if (!CanInstall(root))
                 throw new InvalidOperationException("VRCAvatarDescriptor が付いたシーン内の複製を選んでください。");
-            string folder = ShapeChangeAnimations.PreparedFolder(root, mode);
+            if (modes == null || modes.Length == 0 || modes.Any(mode => mode < 0 || mode >= ShapeChangeSetup.Modes.Length))
+                throw new ArgumentException("登録する形状番号を指定してください。", nameof(modes));
+            string folder = ShapeChangeAnimations.PreparedFolder(root, modes[0]);
             var descriptor = root.GetComponent<VRCAvatarDescriptor>();
             var layers = descriptor.baseAnimationLayers;
             if (!descriptor.customizeAnimationLayers || layers == null || layers.Length == 0)
@@ -220,14 +253,44 @@ namespace ShapeChange
             var existingParameters = sourceParameters && sourceParameters.parameters != null
                 ? sourceParameters.parameters
                 : Array.Empty<VRCExpressionParameters.Parameter>();
-            string parameter = withWorldContacts ? ModeParameter : Parameter;
-            bool IsShapeParameter(string name) => name == Parameter || name == parameter;
-            if (existingParameters.Any(item => item != null && IsShapeParameter(item.name)) ||
-                (sourceFx && (sourceFx.parameters.Any(item => IsShapeParameter(item.name)) ||
-                              sourceFx.layers.Any(layer => layer.name == ToggleLayer))))
-                throw new InvalidOperationException("既存の ShapeChange パラメーターまたはレイヤーがあります。");
+            bool IsShapeParameter(string name) => name == Parameter || name == ModeParameter;
+            int menuIndex = FindRegistration(sourceMenu);
+            var control = menuIndex >= 0 ? sourceMenu.controls[menuIndex] : null;
+            var shapeLayers = sourceFx ? sourceFx.layers.Where(layer => layer.name == ToggleLayer).ToArray() : Array.Empty<AnimatorControllerLayer>();
+            var registeredFx = sourceFx ? sourceFx.parameters.Where(item => IsShapeParameter(item.name)).ToArray() : Array.Empty<AnimatorControllerParameter>();
+            var registeredParameters = existingParameters.Where(item => item != null && IsShapeParameter(item.name)).ToArray();
+            bool updating = menuIndex >= 0 || shapeLayers.Length != 0 || registeredFx.Length != 0 || registeredParameters.Length != 0;
+            bool legacy = false;
+            bool hasWorldContacts = sourceFx && sourceFx.layers.Any(layer => layer.name == WorldLayer);
+            var registeredModes = Array.Empty<int>();
+            if (updating)
+            {
+                if (installWorldContacts || shapeLayers.Length != 1 || registeredFx.Length != 1 || registeredParameters.Length != 1)
+                    throw new InvalidOperationException("既存の ShapeChange の設定を確認してください。ワールド Contact は初回の組み込み時に追加できます。");
+                var machine = shapeLayers[0].stateMachine;
+                legacy = registeredFx[0].name == Parameter && registeredFx[0].type == AnimatorControllerParameterType.Bool &&
+                    registeredParameters[0].name == Parameter && registeredParameters[0].valueType == VRCExpressionParameters.ValueType.Bool &&
+                    control?.parameter?.name == Parameter;
+                bool modeSelector = registeredFx[0].name == ModeParameter && registeredFx[0].type == AnimatorControllerParameterType.Int &&
+                    registeredParameters[0].name == ModeParameter && registeredParameters[0].valueType == VRCExpressionParameters.ValueType.Int &&
+                    Enumerable.Range(0, ShapeChangeSetup.Modes.Length).All(index =>
+                        machine.states.Any(item => item.state.name == "On " + index.ToString("D2")));
+                if (legacy)
+                    registeredModes = new[] { ExistingManualMode(machine) };
+                else if (modeSelector && control != null && IsModeMenu(sourceMenu, control))
+                    registeredModes = ReadModes(control.subMenu).ToArray();
+                else if (modeSelector && control?.parameter?.name == ModeParameter)
+                    registeredModes = new[] { (int)control.value - 1 };
+                else if (!modeSelector || control != null)
+                    throw new InvalidOperationException("既存の ShapeChange パラメーターまたはレイヤーを確認できません。");
+            }
+            int[] selectedModes = (remove ? registeredModes.Except(modes) : registeredModes.Union(modes)).OrderBy(mode => mode).ToArray();
+            if (remove && selectedModes.SequenceEqual(registeredModes) ||
+                !remove && updating && control != null && IsModeMenu(sourceMenu, control) && selectedModes.SequenceEqual(registeredModes)) return;
+            bool removeSelector = updating && !hasWorldContacts && selectedModes.Length == 0;
+            bool changeSelector = !updating || legacy || removeSelector;
 #if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
-            if (withWorldContacts &&
+            if (installWorldContacts &&
                 (root.transform.Find(WorldLayer) ||
                  HasWorldReadySender(root) ||
                  existingParameters.Any(item => item != null && IsWorldInput(item.name)) ||
@@ -236,18 +299,19 @@ namespace ShapeChange
                                sourceFx.layers.Any(layer => layer.name == WorldLayer)))))
                 throw new InvalidOperationException("既存の ShapeChange ワールド Contact と名前が重複しています。");
 #endif
-            if (sourceMenu && sourceMenu.controls != null && sourceMenu.controls.Count >= VRCExpressionsMenu.MAX_CONTROLS)
-                throw new InvalidOperationException("Expressions Menu の先頭に、トグル1つ分の空きを作ってください。");
-            int parameterCost = withWorldContacts ? 8 : 1;
-            if (sourceParameters && sourceParameters.CalcTotalCost() + parameterCost > VRCExpressionParameters.MAX_PARAMETER_COST)
+            if (menuIndex < 0 && sourceMenu && sourceMenu.controls != null && sourceMenu.controls.Count >= VRCExpressionsMenu.MAX_CONTROLS)
+                throw new InvalidOperationException("ルートの Expressions Menu に、サブメニュー1つ分の空きを作ってください。");
+            int parameterCost = legacy ? 7 : 8;
+            if (changeSelector && !removeSelector && sourceParameters &&
+                sourceParameters.CalcTotalCost() + parameterCost > VRCExpressionParameters.MAX_PARAMETER_COST)
                 throw new InvalidOperationException($"Expression Parameters に、同期用に {parameterCost} ビットの空きを作ってください。");
 
             string sourceFxPath = sourceFx ? AssetDatabase.GetAssetPath(sourceFx) : null;
-            if (sourceFx && (!AssetDatabase.IsMainAsset(sourceFx) ||
+            if (changeSelector && sourceFx && (!AssetDatabase.IsMainAsset(sourceFx) ||
                              !sourceFxPath.EndsWith(".controller", StringComparison.OrdinalIgnoreCase) ||
                              AssetDatabase.LoadAllAssetsAtPath(sourceFxPath).Any(EditorUtility.IsDirty)))
                 throw new InvalidOperationException("既存の FX Controller とそのサブアセットを保存してください。");
-            if (sourceFx && sourceFx.animationClips.Any(clip => clip &&
+            if (!updating && sourceFx && sourceFx.animationClips.Any(clip => clip &&
                     AnimationUtility.GetCurveBindings(clip).Any(binding => binding.propertyName == "material._SCMode" ||
                         binding.propertyName == "material._SCAmount" || binding.propertyName == "material._SCEnabled")))
                 throw new InvalidOperationException("既存の FX が ShapeChange のオン／オフまたは形状を操作しています。");
@@ -255,74 +319,88 @@ namespace ShapeChange
             string controllerPath = AssetDatabase.GenerateUniqueAssetPath(folder + "/ShapeChange Avatar FX.controller");
             string parametersPath = AssetDatabase.GenerateUniqueAssetPath(folder + "/ShapeChange Parameters.asset");
             string menuPath = AssetDatabase.GenerateUniqueAssetPath(folder + "/ShapeChange Menu.asset");
-            AnimatorController controller;
-            VRCExpressionParameters parameters = null;
+            AnimatorController controller = sourceFx;
+            VRCExpressionParameters parameters = sourceParameters;
             VRCExpressionsMenu menu = null;
             GameObject contactsRoot = null;
             try
             {
-                if (sourceFx)
+                if (changeSelector)
                 {
-                    if (!AssetDatabase.CopyAsset(sourceFxPath, controllerPath))
-                        throw new InvalidOperationException("既存の FX Controller を複製できません。");
-                    controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
-                    if (!controller)
-                        throw new InvalidOperationException("複製した FX Controller を読み込めません。");
-                    controller.AddLayer(ToggleLayer);
-                }
-                else
-                {
-                    controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
-                }
-                controller.AddParameter(parameter, withWorldContacts ? AnimatorControllerParameterType.Int : AnimatorControllerParameterType.Bool);
-                var controllerLayers = controller.layers;
-                var toggle = controllerLayers[controllerLayers.Length - 1];
-                toggle.name = ToggleLayer;
-                toggle.defaultWeight = 1f;
-                controllerLayers[controllerLayers.Length - 1] = toggle;
-                controller.layers = controllerLayers;
-#if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
-                if (withWorldContacts)
-                {
-                    AddWorldShapeStates(controller, toggle.stateMachine, root, mode);
-                    AddWorldContactLayer(controller);
-                }
-                else
-#endif
-                    ShapeChangeAnimations.AddToggleStates(controller, toggle.stateMachine, root, mode);
-                ShapeChangeLocomotion.AddLayer(controller, root, withWorldContacts ? (int?)null : mode);
-                EditorUtility.SetDirty(controller);
-                AssetDatabase.SaveAssetIfDirty(controller);
+                    if (sourceFx)
+                    {
+                        if (!AssetDatabase.CopyAsset(sourceFxPath, controllerPath))
+                            throw new InvalidOperationException("既存の FX Controller を複製できません。");
+                        controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
+                        if (!controller)
+                            throw new InvalidOperationException("複製した FX Controller を読み込めません。");
+                        if (updating) RemoveSelector(controller, registeredFx[0].name);
+                        if (!removeSelector) controller.AddLayer(ToggleLayer);
+                    }
+                    else
+                        controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
 
-                parameters = sourceParameters ? Object.Instantiate(sourceParameters) : ScriptableObject.CreateInstance<VRCExpressionParameters>();
-                parameters.name = "ShapeChange Parameters";
-                var copiedParameters = sourceParameters && parameters.parameters != null
-                    ? parameters.parameters
-                    : Array.Empty<VRCExpressionParameters.Parameter>();
-                parameters.parameters = copiedParameters.Append(new VRCExpressionParameters.Parameter
-                {
-                    name = parameter,
-                    valueType = withWorldContacts ? VRCExpressionParameters.ValueType.Int : VRCExpressionParameters.ValueType.Bool,
-                    defaultValue = 0f,
-                    saved = false,
-                    networkSynced = true
-                }).ToArray();
-                AssetDatabase.CreateAsset(parameters, parametersPath);
+                    if (!removeSelector)
+                    {
+                        controller.AddParameter(ModeParameter, AnimatorControllerParameterType.Int);
+                        var controllerLayers = controller.layers;
+                        var toggle = controllerLayers[controllerLayers.Length - 1];
+                        toggle.name = ToggleLayer;
+                        toggle.defaultWeight = 1f;
+                        controller.layers = controllerLayers;
+                        AddShapeStates(controller, toggle.stateMachine, root, registeredModes.Length > 0 ? registeredModes[0] : modes[0]);
+                        ShapeChangeLocomotion.AddLayer(controller, root, null);
+#if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
+                        if (installWorldContacts) AddWorldContactLayer(controller);
+#endif
+                    }
+                    if (controller.layers.Length == 0)
+                    {
+                        AssetDatabase.DeleteAsset(controllerPath);
+                        controller = null;
+                    }
+                    else
+                    {
+                        EditorUtility.SetDirty(controller);
+                        AssetDatabase.SaveAssetIfDirty(controller);
+                    }
+
+                    parameters = sourceParameters ? Object.Instantiate(sourceParameters) : ScriptableObject.CreateInstance<VRCExpressionParameters>();
+                    parameters.name = "ShapeChange Parameters";
+                    var copiedParameters = (sourceParameters && parameters.parameters != null
+                        ? parameters.parameters
+                        : Array.Empty<VRCExpressionParameters.Parameter>())
+                        .Where(item => item == null || !IsShapeParameter(item.name)).ToList();
+                    if (!removeSelector)
+                    {
+                        var modeParameter = new VRCExpressionParameters.Parameter
+                        {
+                            name = ModeParameter,
+                            valueType = VRCExpressionParameters.ValueType.Int,
+                            defaultValue = 0f,
+                            saved = false,
+                            networkSynced = true
+                        };
+                        int oldIndex = Array.IndexOf(existingParameters, registeredParameters.FirstOrDefault());
+                        copiedParameters.Insert(oldIndex < 0 || !updating ? copiedParameters.Count : oldIndex, modeParameter);
+                    }
+                    parameters.parameters = copiedParameters.ToArray();
+                    AssetDatabase.CreateAsset(parameters, parametersPath);
+                }
 
                 menu = sourceMenu ? Object.Instantiate(sourceMenu) : ScriptableObject.CreateInstance<VRCExpressionsMenu>();
                 menu.name = "ShapeChange Menu";
                 if (menu.controls == null) menu.controls = new List<VRCExpressionsMenu.Control>();
-                menu.controls.Add(new VRCExpressionsMenu.Control
-                {
-                    name = "ShapeChange",
-                    type = VRCExpressionsMenu.Control.ControlType.Toggle,
-                    parameter = new VRCExpressionsMenu.Control.Parameter { name = parameter },
-                    value = withWorldContacts ? mode + 1 : 1
-                });
+                if (menuIndex >= 0) menu.controls.RemoveAt(menuIndex);
                 menu.Parameters = parameters;
                 AssetDatabase.CreateAsset(menu, menuPath);
+                if (selectedModes.Length > 0)
+                    menu.controls.Insert(menuIndex < 0 ? menu.controls.Count : menuIndex, ModeSubMenu(
+                        ToggleLayer, AddModeMenu(menu, parameters, selectedModes, 0)));
+                EditorUtility.SetDirty(menu);
+                AssetDatabase.SaveAssetIfDirty(menu);
 #if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
-                if (withWorldContacts)
+                if (installWorldContacts)
                 {
                     contactsRoot = new GameObject(WorldLayer);
                     contactsRoot.transform.SetParent(root.transform, false);
@@ -338,15 +416,15 @@ namespace ShapeChange
                 if (contactsRoot) Object.DestroyImmediate(contactsRoot);
                 foreach (string path in new[] { controllerPath, parametersPath, menuPath })
                     if (AssetDatabase.LoadMainAssetAtPath(path)) AssetDatabase.DeleteAsset(path);
-                if (parameters && !EditorUtility.IsPersistent(parameters)) Object.DestroyImmediate(parameters);
+                if (parameters && parameters != sourceParameters && !EditorUtility.IsPersistent(parameters)) Object.DestroyImmediate(parameters);
                 if (menu && !EditorUtility.IsPersistent(menu)) Object.DestroyImmediate(menu);
                 throw;
             }
 
             if (contactsRoot) Undo.RegisterCreatedObjectUndo(contactsRoot, "Install ShapeChange World Contacts");
-            Undo.RecordObject(descriptor, "Install ShapeChange Expressions");
+            Undo.RecordObject(descriptor, remove ? "Remove ShapeChange Expression" : "Install ShapeChange Expressions");
             fxLayer.animatorController = controller;
-            fxLayer.isDefault = false;
+            fxLayer.isDefault = !controller;
             layers[fxIndex] = fxLayer;
             descriptor.baseAnimationLayers = layers;
             if (descriptor.specialAnimationLayers == null || descriptor.specialAnimationLayers.Length == 0)
@@ -357,11 +435,80 @@ namespace ShapeChange
                     DefaultLayer(VRCAvatarDescriptor.AnimLayerType.IKPose)
                 };
             descriptor.customizeAnimationLayers = true;
-            descriptor.expressionParameters = parameters;
-            descriptor.expressionsMenu = menu;
-            descriptor.customExpressions = true;
+            bool customExpressions = !removeSelector || menu.controls.Count != 0 || parameters.parameters.Length != 0;
+            descriptor.expressionParameters = customExpressions ? parameters : null;
+            descriptor.expressionsMenu = customExpressions ? menu : null;
+            descriptor.customExpressions = customExpressions;
             PrefabUtility.RecordPrefabInstancePropertyModifications(descriptor);
             EditorSceneManager.MarkSceneDirty(root.scene);
+        }
+
+        static int FindRegistration(VRCExpressionsMenu menu) => menu && menu.controls != null
+            ? menu.controls.FindIndex(control => control != null &&
+                (IsModeMenu(menu, control) || (control.name == ToggleLayer &&
+                    control.type == VRCExpressionsMenu.Control.ControlType.Toggle &&
+                    (control.parameter?.name == Parameter || control.parameter?.name == ModeParameter))))
+            : -1;
+
+        static bool IsModeMenu(VRCExpressionsMenu root, VRCExpressionsMenu.Control control) =>
+            control.type == VRCExpressionsMenu.Control.ControlType.SubMenu && control.subMenu &&
+            control.subMenu.name == ModesMenuName && AssetDatabase.IsSubAsset(control.subMenu) &&
+            AssetDatabase.GetAssetPath(root) == AssetDatabase.GetAssetPath(control.subMenu);
+
+        static IEnumerable<int> ReadModes(VRCExpressionsMenu menu)
+        {
+            foreach (var control in menu.controls)
+            {
+                if (control == null) continue;
+                if (control.type == VRCExpressionsMenu.Control.ControlType.Toggle && control.parameter?.name == ModeParameter &&
+                    control.value >= 1 && control.value <= ShapeChangeSetup.Modes.Length && control.value == Mathf.Round(control.value))
+                    yield return (int)control.value - 1;
+                if (control.type == VRCExpressionsMenu.Control.ControlType.SubMenu && control.subMenu &&
+                    control.subMenu.name.StartsWith(ModesMenuName + " ", StringComparison.Ordinal) &&
+                    AssetDatabase.GetAssetPath(menu) == AssetDatabase.GetAssetPath(control.subMenu) &&
+                    string.CompareOrdinal(control.subMenu.name, menu.name) > 0)
+                    foreach (int mode in ReadModes(control.subMenu)) yield return mode;
+            }
+        }
+
+        static VRCExpressionsMenu.Control ModeSubMenu(string name, VRCExpressionsMenu subMenu) =>
+            new VRCExpressionsMenu.Control
+            {
+                name = name,
+                type = VRCExpressionsMenu.Control.ControlType.SubMenu,
+                subMenu = subMenu
+            };
+
+        static VRCExpressionsMenu AddModeMenu(VRCExpressionsMenu root, VRCExpressionParameters parameters, int[] modes, int start)
+        {
+            var menu = ScriptableObject.CreateInstance<VRCExpressionsMenu>();
+            menu.name = start == 0 ? ModesMenuName : ModesMenuName + " " + start.ToString("D2");
+            menu.Parameters = parameters;
+            int count = modes.Length - start;
+            if (count > VRCExpressionsMenu.MAX_CONTROLS) count = VRCExpressionsMenu.MAX_CONTROLS - 1;
+            menu.controls = modes.Skip(start).Take(count).Select(mode => new VRCExpressionsMenu.Control
+            {
+                name = ShapeChangeSetup.Modes[mode],
+                type = VRCExpressionsMenu.Control.ControlType.Toggle,
+                parameter = new VRCExpressionsMenu.Control.Parameter { name = ModeParameter },
+                value = mode + 1
+            }).ToList();
+            AssetDatabase.AddObjectToAsset(menu, root);
+            if (start + count < modes.Length)
+                menu.controls.Add(ModeSubMenu("次の形状", AddModeMenu(root, parameters, modes, start + count)));
+            EditorUtility.SetDirty(menu);
+            return menu;
+        }
+
+        static void RemoveSelector(AnimatorController controller, string parameter)
+        {
+            var layers = controller.layers;
+            var remaining = layers.Where(layer => layer.name != ToggleLayer && layer.name != ShapeChangeLocomotion.LayerName).ToArray();
+            foreach (var layer in remaining)
+                if (layer.syncedLayerIndex >= 0)
+                    layer.syncedLayerIndex = Array.IndexOf(remaining, layers[layer.syncedLayerIndex]);
+            controller.layers = remaining;
+            controller.RemoveParameter(Array.FindIndex(controller.parameters, item => item.name == parameter));
         }
 
         static VRCAvatarDescriptor.CustomAnimLayer DefaultLayer(VRCAvatarDescriptor.AnimLayerType type) =>
@@ -370,8 +517,9 @@ namespace ShapeChange
 #if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
         static bool IsWorldInput(string parameter) =>
             parameter == ResetInput || (parameter != null && parameter.StartsWith(ActivateInput, StringComparison.Ordinal));
+#endif
 
-        static void AddWorldShapeStates(AnimatorController controller, AnimatorStateMachine machine, GameObject root, int defaultMode)
+        static void AddShapeStates(AnimatorController controller, AnimatorStateMachine machine, GameObject root, int defaultMode)
         {
             var idle = AddPose("Original", defaultMode, 0);
             machine.defaultState = idle;
@@ -408,6 +556,7 @@ namespace ShapeChange
             }
         }
 
+#if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
         static void AddWorldReceiver(Transform parent, string input, string tag)
         {
             var receiver = new GameObject(tag).AddComponent<VRCContactReceiver>();
@@ -461,16 +610,6 @@ namespace ShapeChange
             }
         }
 
-        static AnimatorStateTransition Connect(AnimatorState from, AnimatorState to, float duration = 0)
-        {
-            var transition = from.AddTransition(to);
-            transition.hasExitTime = false;
-            transition.hasFixedDuration = true;
-            transition.duration = duration;
-            transition.interruptionSource = TransitionInterruptionSource.None;
-            return transition;
-        }
-
         static void SetShapeOnEntry(AnimatorState state, float value)
         {
             var driver = state.AddStateMachineBehaviour<VRCAvatarParameterDriver>();
@@ -486,6 +625,16 @@ namespace ShapeChange
             };
         }
 #endif
+
+        static AnimatorStateTransition Connect(AnimatorState from, AnimatorState to, float duration = 0)
+        {
+            var transition = from.AddTransition(to);
+            transition.hasExitTime = false;
+            transition.hasFixedDuration = true;
+            transition.duration = duration;
+            transition.interruptionSource = TransitionInterruptionSource.None;
+            return transition;
+        }
     }
 }
 #endif

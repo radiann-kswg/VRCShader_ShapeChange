@@ -262,14 +262,24 @@ namespace ShapeChange
 #if SHAPECHANGE_VRCSDK_AVATARS
                 using (new EditorGUI.DisabledScope(!ShapeChangeAvatarExpressions.CanInstall(preview)))
                 {
-                    if (GUILayout.Button("現在の形状を Expressions Menu に追加"))
+                    bool registered = ShapeChangeAvatarExpressions.IsRegistered(preview, mode);
+                    if (registered)
+                        EditorGUILayout.LabelField("この形状は Expressions Menu に登録済みです。", EditorStyles.wordWrappedMiniLabel);
+                    if (!registered && GUILayout.Button("現在の形状を Expressions Menu に追加"))
                         PreviewAction(()=>
                         {
                             ShapeChangeAvatarExpressions.Install(preview, mode);
                             ShowNotification(new GUIContent("複製の Expressions Menu に追加しました"));
                         });
+                    if (registered && GUILayout.Button("現在の形状を Expressions Menu から解除"))
+                        PreviewAction(()=>
+                        {
+                            ShapeChangeAvatarExpressions.Remove(preview, mode);
+                            ShowNotification(new GUIContent("複製の Expressions Menu から解除しました"));
+                        });
 #if SHAPECHANGE_VRCSDK_WORLD_CONTACTS
-                    if (GUILayout.Button("現在の形状を Menu とワールド Contact に追加"))
+                    if (!ShapeChangeAvatarExpressions.HasShapeSelector(preview) &&
+                        GUILayout.Button("現在の形状を Menu とワールド Contact に追加"))
                         PreviewAction(() =>
                         {
                             ShapeChangeAvatarExpressions.InstallWorldContacts(preview, mode);
