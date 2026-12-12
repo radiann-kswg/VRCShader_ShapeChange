@@ -1,0 +1,670 @@
+{
+  "name": "ShapeChange Shader (RadianN_kswg)",
+  "id": "net.numbertales-radiann.shapechange.listing",
+  "url": "https://radiann-kswg.github.io/VRCShader_ShapeChange/index.json",
+  "author": "RadianN_kswg",
+  "packages": {
+    "net.numbertales-radiann.shapechange": {
+      "versions": {
+        "1.4.1": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.4.1",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "samples": [
+            {
+              "displayName": "World Avatar Projector",
+              "description": "Optional VRChat Worlds setup for shared avatar deformation in a mirror and a textured avatar display.",
+              "path": "Samples~/World Avatar Projector"
+            },
+            {
+              "displayName": "World Avatar Contact",
+              "description": "VRChat Worlds buttons that change the pressing player's prepared ShapeChange avatar.",
+              "path": "Samples~/World Avatar Contact"
+            }
+          ],
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.4.1/net.numbertales-radiann.shapechange-1.4.1.zip",
+          "zipSHA256": "aa415015aae2275fcba0571d5a19c4bca2c8e8afd5724f24957e5973696a5a6b"
+        },
+        "1.4.0": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.4.0",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "samples": [
+            {
+              "displayName": "World Avatar Projector",
+              "description": "Optional VRChat Worlds setup for shared avatar deformation in a mirror and a textured avatar display.",
+              "path": "Samples~/World Avatar Projector"
+            },
+            {
+              "displayName": "World Avatar Contact",
+              "description": "VRChat Worlds buttons that change the pressing player's prepared ShapeChange avatar.",
+              "path": "Samples~/World Avatar Contact"
+            }
+          ],
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.4.0/net.numbertales-radiann.shapechange-1.4.0.zip",
+          "zipSHA256": "c30e1f04adaada35ad4a5b1bc67c453d164b90ee2dfdc18bad70a7b3b0ea9d01"
+        },
+        "1.3.3": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.3.3",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "samples": [
+            {
+              "displayName": "World Avatar Projector",
+              "description": "Optional VRChat Worlds setup for shared avatar deformation in a mirror and a textured avatar display.",
+              "path": "Samples~/World Avatar Projector"
+            }
+          ],
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.3.3/net.numbertales-radiann.shapechange-1.3.3.zip",
+          "zipSHA256": "7e05f7e159bb370c1d7927da55c70b6e066e9e5790a7d98aca999ec3b7955150"
+        },
+        "1.3.2": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.3.2",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "samples": [
+            {
+              "displayName": "World Avatar Projector",
+              "description": "Optional VRChat Worlds setup for shared avatar deformation in a mirror and a textured avatar display.",
+              "path": "Samples~/World Avatar Projector"
+            }
+          ],
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.3.2/net.numbertales-radiann.shapechange-1.3.2.zip",
+          "zipSHA256": "946cc6e985a4b1b04dcbed26a562bde6b5128ff2abea7f268d58c74c5435e1fa"
+        },
+        "1.3.1": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.3.1",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "samples": [
+            {
+              "displayName": "World Avatar Projector",
+              "description": "Optional VRChat Worlds setup for shared avatar deformation in a mirror and a textured avatar display.",
+              "path": "Samples~/World Avatar Projector"
+            }
+          ],
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.3.1/net.numbertales-radiann.shapechange-1.3.1.zip",
+          "zipSHA256": "f4b0eb09be94d976a412b2442c460b3a96cda36f0227ee034cac7fa25f3cbb28"
+        },
+        "1.3.0": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.3.0",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "samples": [
+            {
+              "displayName": "World Avatar Projector",
+              "description": "Optional VRChat Worlds setup for shared avatar deformation in a mirror and a textured avatar display.",
+              "path": "Samples~/World Avatar Projector"
+            }
+          ],
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.3.0/net.numbertales-radiann.shapechange-1.3.0.zip",
+          "zipSHA256": "17eef725ee39c3126f31309ef92f0fb713ba2a3d5c3d22cad07296aaa40f16a1"
+        },
+        "1.2.1": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.2.1",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "samples": [
+            {
+              "displayName": "World Avatar Projector",
+              "description": "Optional VRChat Worlds setup for shared avatar deformation in a mirror and a textured avatar display.",
+              "path": "Samples~/World Avatar Projector"
+            }
+          ],
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.2.1/net.numbertales-radiann.shapechange-1.2.1.zip",
+          "zipSHA256": "09ea789eed23b3d299fd7e785518a4ee9039249e192730ed0c64aa69a642074e"
+        },
+        "1.2.0": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.2.0",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "samples": [
+            {
+              "displayName": "World Avatar Projector",
+              "description": "Optional VRChat Worlds setup for shared avatar deformation in a mirror and a textured avatar display.",
+              "path": "Samples~/World Avatar Projector"
+            }
+          ],
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.2.0/net.numbertales-radiann.shapechange-1.2.0.zip",
+          "zipSHA256": "928b84bdc812a1c30b24cf9e42ef86ae8a82543772863b2c9fe3b1e27e3a8c0e"
+        },
+        "1.1.0": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.1.0",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "samples": [
+            {
+              "displayName": "World Avatar Projector",
+              "description": "Optional VRChat Worlds setup for the shared camera-free avatar shape effect.",
+              "path": "Samples~/World Avatar Projector"
+            }
+          ],
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.1.0/net.numbertales-radiann.shapechange-1.1.0.zip",
+          "zipSHA256": "8e75874d39df0b466561982ba440fa6fd5117bbf1017686be3971f3c6a4c1b3c"
+        },
+        "1.0.1": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.0.1",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "vpmDependencies": {},
+          "legacyFiles": {
+            "Assets\\ShapeChangeShader\\Shaders\\AccessoryStandard.shader": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Cutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\CutoutOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Opaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\OpaqueOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassCutout.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassOpaque.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\PassTransparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChange.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeInsert.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\ShapeChangeProperties.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lts_fur_two.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\lilCustomShaderDatas.lilblock": "",
+            "Assets\\ShapeChangeShader\\Shaders\\FurTwoPass\\ShapeChangeFurPass.hlsl": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Transparent.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\TransparentOutline.lilcontainer": "",
+            "Assets\\ShapeChangeShader\\Shaders\\README.md": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChange.Editor.asmdef": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAddedValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeAnimations.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeBuildFileHandles.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeExport.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeInspector.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangePose.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeSetup.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeShell.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Editor\\ShapeChangeValidation.cs": "",
+            "Assets\\ShapeChangeShader\\Shaders\\Validation\\ShapeChangeProbe.shader": ""
+          },
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.0.1/net.numbertales-radiann.shapechange-1.0.1.zip",
+          "zipSHA256": "cf734fd38ccd50048dc30008d1db61c03a5bb16aca6ca8f3d7cde6f21b774ef8"
+        },
+        "1.0.0": {
+          "name": "net.numbertales-radiann.shapechange",
+          "displayName": "ShapeChange Shader",
+          "version": "1.0.0",
+          "unity": "2022.3",
+          "description": "アバターを箱・球・円柱・平面など 16 種類の形へ変形する、PC 版 VRChat 向けのシェーダーとセットアップツール。Built-in Render Pipeline 用。Standard の Opaque と lilToon の素材に対応。\n\nA shader and setup tool that deforms a humanoid avatar into 16 shapes (box, sphere, cylinder, flat and more) for VRChat on PC. Built-in Render Pipeline. Supports Standard Opaque and lilToon materials.",
+          "license": "MIT",
+          "author": {
+            "name": "ラジアン（柏木主税） / RadianN_kswg",
+            "url": "https://database.numbertales-radiann.net/"
+          },
+          "keywords": [
+            "vrchat",
+            "avatar",
+            "shader",
+            "liltoon",
+            "shape"
+          ],
+          "documentationUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange#readme",
+          "changelogUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/CHANGELOG.md",
+          "licensesUrl": "https://github.com/radiann-kswg/VRCShader_ShapeChange/blob/main/LICENSE.md",
+          "vpmDependencies": {},
+          "url": "https://github.com/radiann-kswg/VRCShader_ShapeChange/releases/download/1.0.0/net.numbertales-radiann.shapechange-1.0.0.zip",
+          "zipSHA256": "62dfeebcba337f2a212cc19991f072aecef5e1780ed893b8e572ea30634e76b4"
+        }
+      }
+    }
+  }
+}
