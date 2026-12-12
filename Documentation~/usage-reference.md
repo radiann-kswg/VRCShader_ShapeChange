@@ -146,6 +146,6 @@ Worlds SDK のプロジェクトでは、Unity の Package Manager から **Worl
 
 ## 検証
 
-`Tools > ShapeChange > Validate and Render Preview` を実行。GPU上の座標・法線・変形量0の不変性、UVデータ、13形状の描画、実メッシュの保護領域の面積と顔の対応を確認する。面投影対象は顔の面内（形状6はXZ、その他はXY）の均等倍率と正の奥行き、その他の頭部は3Dの均等倍率を検査する。709項目の頭部小回帰には、側面円柱で補助面が顔を隠さないことも含む。全16モード・5段階・3模擬姿勢・頭/腕/脚の720条件では、UV接線が実変形面の方向に合うことを確認する。共通の変形場は26方向・5半径・4段階の変形量で、局所的な向きが反転しないことをGPUで確認する。顔・四肢の保持境界や、すべての三角形同士の衝突を検証するものではない。保存先はプロジェクト直下の `Outputs/ShapeChangeValidation` とし、Unityによる画像インポートと出力書込みの競合を避ける。`validation.txt`、`surface-area.csv`、`contact-sheet.png`、`cube-front.png`、`sphere-front.png` を更新する。画像番号00は元、01〜13は形状0〜12、14は中間変形、15は四肢非表示。
+`Tools > ShapeChange > Validate and Render Preview` を実行。GPU上の座標・法線・変形量0の不変性、UVデータ、13形状の描画、実メッシュの保護領域の面積と顔の対応を確認する。面投影対象は顔の面内（形状6はXZ、その他はXY）の均等倍率と正の奥行き、その他の頭部は3Dの均等倍率を検査する。頭部の検査には、側面円柱の補助面とコインの首が顔を隠さないことも含む。全16形状で、形状番号に ±0.000002 の誤差を加えても元メッシュと補助メッシュの頂点位置・表示判定が変わらないことを確認する。全16モード・5段階・3模擬姿勢・頭/腕/脚の720条件では、UV接線が実変形面の方向に合うことを確認する。共通の変形場は26方向・5半径・4段階の変形量で、局所的な向きが反転しないことをGPUで確認する。顔・四肢の保持境界や、すべての三角形同士の衝突を検証するものではない。保存先はプロジェクト直下の `Outputs/ShapeChangeValidation` とし、Unityによる画像インポートと出力書込みの競合を避ける。`validation.txt`、`surface-area.csv`、`contact-sheet.png`、`cube-front.png`、`sphere-front.png` を更新する。画像番号00は元、01〜13は形状0〜12、14は中間変形、15は四肢非表示。
 
 参考: [lilToon](https://github.com/lilxyzw/lilToon)、[Unity BakeMesh](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/SkinnedMeshRenderer.BakeMesh.html)、[VRChat Androidの制限](https://creators.vrchat.com/platforms/android/quest-content-limitations/)。

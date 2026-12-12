@@ -12,6 +12,8 @@ namespace ShapeChange
 
         public bool OnPreprocessAvatar(GameObject avatarGameObject)
         {
+            // Repair older generated avatars on the build copy without rewriting their FX or scene.
+            ShapeChangeSetup.RestoreDeformedBounds(avatarGameObject);
             AssetDatabase.ReleaseCachedFileHandles();
             return true;
         }

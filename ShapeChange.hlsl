@@ -12,6 +12,9 @@
 float _SCEnabled, _SCAmount, _SCMode, _SCArms, _SCLegs;
 #ifdef SC_AVATAR_LOCOMOTION
 float _SCLocoPhase, _SCLocoWeight, _SCLocoTravelX, _SCLocoTravelZ;
+// FX can blend two identical mode keys to 14.999998. Use the same index in every avatar pass.
+float SCModeIndex(){return round(_SCMode);}
+#define _SCMode SCModeIndex()
 #endif
 float _SCArmMorph, _SCLegMorph;
 float _SCSize, _SCThickness, _SCLayer, _SCNormalBlend, _SCReady;
@@ -1119,6 +1122,10 @@ float SCProxyFade(float3 p,float3 masks)
     // that limb has completely disappeared into the body cage.
     if (_SCAccessory>0.5)
     {
+        // A collar mounted below the chin otherwise crosses the coin's projected mouth.
+        if(_SCMode==8 && SCCapProjection() && p.y>=SCHeadCut() && p.y<_SCFaceSize.z &&
+            abs(p.x-_SCHead.x)<_SCHead.z && max(masks.y,masks.z)<0.5)
+            return SCProxyBlend();
         if(_SCMode==3)return SCProxyBlend()*max(masks.y*(_SCArms>1.5),masks.z*(_SCLegs>1.5));
         float stored=max(masks.y*(_SCArms>=0.5?1:smoothstep(0.7,1,_SCArmMorph)),masks.z*(_SCLegs>=0.5?1:smoothstep(0.7,1,_SCLegMorph)));
         return SCProxyBlend()*stored;
@@ -1130,6 +1137,8 @@ float SCProxyFade(float3 p,float3 masks)
     if(_SCAppendage>0.5) head=0;
     // Partially projected torso triangles must give way around the solid shell's collar.
     head=SCVolumeSurface() && !SCCapProjection()?smoothstep(0.8,0.98,head):smoothstep(0.01,0.08,head);
+    // On the thin coin, partly neck-weighted triangles can sit in front of the lips.
+    if(_SCMode==8 && SCCapProjection())head*=smoothstep(0.9,0.95,masks.x);
     return SCProxyBlend()*(1.0-max(head,kept));
 }
 

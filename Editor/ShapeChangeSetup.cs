@@ -233,6 +233,9 @@ namespace ShapeChange
                 }
                 SceneView.RepaintAll();
             }
+            if (preview.scene.IsValid() && !EditorApplication.isPlayingOrWillChangePlaymode &&
+                GUILayout.Button("既存の複製の描画範囲を修正"))
+                PreviewAction(()=>RestoreDeformedBounds(preview,true));
             using (new EditorGUI.DisabledScope(!poseReady))
             {
                 if (mode>=9 && GUILayout.Button("平面向けに腕を体側へ下ろす"))
@@ -536,6 +539,31 @@ namespace ShapeChange
             return copy;
         }
 
+        static Bounds DeformedBounds(float height) => new Bounds(new Vector3(0,height*0.6f,0),Vector3.one*height*5);
+
+        internal static void SetDeformedBounds(SkinnedMeshRenderer renderer,float height)
+        {
+            // Per-frame skinning bounds only include the unprojected mesh, not its shader displacement.
+            renderer.updateWhenOffscreen=false;
+            renderer.localBounds=DeformedBounds(height);
+        }
+
+        internal static void RestoreDeformedBounds(GameObject root,bool recordUndo=false)
+        {
+            foreach(var renderer in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if(!renderer.updateWhenOffscreen || renderer.rootBone!=root.transform)continue;
+                var material=renderer.sharedMaterials.FirstOrDefault(m=>m && m.HasProperty("_SCReady") && m.GetFloat("_SCReady")>0.5f);
+                if(!material)continue;
+                float height=material.GetVector("_SCFrame").w;
+                if(!(height>0))continue;
+                if(recordUndo)Undo.RecordObject(renderer,"ShapeChange bounds");
+                SetDeformedBounds(renderer,height);
+                if(recordUndo && PrefabUtility.IsPartOfPrefabInstance(renderer))
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+            }
+        }
+
         public static void ConfigureModularAvatarBounds(GameObject root,float height)
         {
             var settings=root.GetComponentsInChildren<Component>(true).Where(c=>c && c.GetType().FullName=="nadena.dev.modular_avatar.core.ModularAvatarMeshSettings").ToArray();
@@ -548,7 +576,7 @@ namespace ShapeChange
             var rootBone=type.GetField("RootBone");var reference=Activator.CreateInstance(rootBone.FieldType);
             rootBone.FieldType.GetMethod("Set",new[]{typeof(GameObject)}).Invoke(reference,new object[]{root});
             rootBone.SetValue(rootSettings,reference);
-            type.GetField("Bounds").SetValue(rootSettings,new Bounds(new Vector3(0,height*0.6f,0),Vector3.one*height*5));
+            type.GetField("Bounds").SetValue(rootSettings,DeformedBounds(height));
         }
 
         public static Mesh PrepareMesh(Animator source,Renderer original,Vector3[] positions,Vector3[] normals,Vector4 frame,bool accessory)
@@ -689,7 +717,7 @@ namespace ShapeChange
                 Object.DestroyImmediate(dst.GetComponent<MeshFilter>());
             }
             dst.sharedMesh=mesh;dst.rootBone=root.transform;
-            dst.localBounds=new Bounds(new Vector3(0,height*0.6f,0),Vector3.one*height*5);dst.updateWhenOffscreen=true;
+            SetDeformedBounds(dst,height);
             var previousMaterials=dst.sharedMaterials;
             var otherMaterials=root.GetComponentsInChildren<Renderer>(true).Where(r=>r!=dst).SelectMany(r=>r.sharedMaterials).Where(m=>m).ToArray();
             Texture2D vertexData=null;
@@ -878,7 +906,7 @@ namespace ShapeChange
                         if(!dst){Object.DestroyImmediate(go.GetComponent<MeshRenderer>());Object.DestroyImmediate(go.GetComponent<MeshFilter>());dst=go.AddComponent<SkinnedMeshRenderer>();}
                         dst.sharedMesh=r.sharedMesh;dst.sharedMaterials=r.sharedMaterials;dst.enabled=r.enabled;
                         dst.bones=r.bones.Select(b=>b==root.transform?prefab.transform:prefab.transform.Find(AnimationUtility.CalculateTransformPath(b,root.transform))).ToArray();
-                        dst.rootBone=prefab.transform;dst.localBounds=r.localBounds;dst.updateWhenOffscreen=true;
+                        dst.rootBone=prefab.transform;SetDeformedBounds(dst,template.GetVector("_SCFrame").w);
                     }
                     PrepareAnimatedMaterials(source,prefab,output);
                     ConfigureModularAvatarBounds(prefab,template.GetVector("_SCFrame").w);

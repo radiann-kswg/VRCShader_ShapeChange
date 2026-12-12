@@ -21,7 +21,7 @@ VRChat の PC 版で、アバターを立方体、球体、円柱、反物など
    https://radiann-kswg.github.io/VRCShader_ShapeChange/index.json
    ```
 
-Avatar 版 **1.4.0** では、Expressions に複数の形状を登録・解除でき、形状ごとの移動とワールド Contact にも対応します。独立した **ShapeChange Worlds 0.2.0** は [Worlds 版の手順](#worlds-版)からソースを導入できます。 [VPM の配布一覧](https://radiann-kswg.github.io/VRCShader_ShapeChange/index.json)
+Avatar 版 **1.4.1** では、Expressions の切り替え時に別の形状が一瞬映る問題と、視点によって顔やメッシュが消える問題を修正しました。独立した **ShapeChange Worlds 0.2.0** は [Worlds 版の手順](#worlds-版)からソースを導入できます。 [VPM の配布一覧](https://radiann-kswg.github.io/VRCShader_ShapeChange/index.json)
 
 ### Avatar 版をソースから導入する
 
@@ -35,7 +35,7 @@ Avatar 版のソースを使う場合は、このリポジトリをクローン�
 
 **準備するもの**は Avatars SDK を導入した Unity プロジェクトと Humanoid アバターです。素材は Standard の Opaque または対応する lilToon を使います。lilToon は 2.4.1 で確認しています。
 
-1. Unity を閉じ、VCC の **Manage Project** または ALCOM の **管理** で **ShapeChange Shader 1.4.0** 以降を追加します。旧版を導入済みの場合は同じ画面で更新します。ALCOM では **適用** を押します。
+1. Unity を閉じ、VCC の **Manage Project** または ALCOM の **管理** で **ShapeChange Shader 1.4.1** 以降を追加します。旧版を導入済みの場合は同じ画面で更新します。ALCOM では **適用** を押します。
 2. Unity で対象のアバターを T ポーズにし、Hierarchy でアバターのルートを選びます。**Tools → ShapeChange → Setup Avatar** を開き、**複製してセットアップ** を押します。ここで変形用のメッシュ、素材、クリップが生成されます。
 3. **操作する複製** に新しいアバターが入っていることを確認します。**形状** で **立方体** を選び、**変形（On / Off）** を切り替えます。On で立方体、Off で元の外観が表示されれば、Unity での準備は完了です。
 
@@ -96,6 +96,7 @@ Avatar 版のソースを使う場合は、このリポジトリをクローン�
 | --- | --- |
 | Avatar のセットアップが進まない | Humanoid の状態、素材、UV5〜8 の使用状況を Setup Avatar の診断欄で確認します。lilToon を後から入れた場合はパッケージを **Reimport** します。 |
 | Unity で変形できるが VRChat のメニューに出ない | Setup Avatar で形状を登録してシーンを保存し、SDK で同じ複製をビルドします。VRChat の **Expressions → ShapeChange** を開きます。 |
+| 別の形状が一瞬映る、視点を動かすと顔や髪が消える | 1.4.1 以降に更新します。旧版の複製は SDK のビルド時に描画範囲を補正します。Unity のプレビューにも反映するには **Setup Avatar** で対象を選び、**既存の複製の描画範囲を修正** を押してシーンを保存します。Expressions の再登録は不要です。 |
 | 形状を追加するとメニューや同期枠の不足が出る | Expressions のルートに ShapeChange 用の1枠を確保してください。形状の切り替えには同期 Int の8ビットを使います。旧版の Bool から移行する場合に増えるのは7ビットです。 |
 | Worlds の立方体が出ない、顔が映らない | 二つの PC クライアントを同じテストルームへ入れます。押した本人がブースへ移ったことと、観察者のアバター表示・Safety 設定を確認します。 |
 | ワールドの **Shape 00** を押しても変形しない | **World Avatar Contact** のシーンで、Contact を追加した対応アバターを着用しているか確認します。登録者専用パネルでは追加の登録信号も確認します。 |

@@ -53,6 +53,7 @@ namespace ShapeChange
                         throw new Exception("Renderer has an unconverted or inherited material: "+r.name);
                     if(!r.sharedMaterials.Any(m=>m && m.HasProperty("_SCReady"))) continue;
                     if(r.rootBone!=root.transform) throw new Exception("Root mismatch: "+r.name);
+                    if(r.updateWhenOffscreen) throw new Exception("Setup Avatar の「既存の複製の描画範囲を修正」を実行してください: "+r.name);
                     for(int ch=4;ch<8;ch++)
                     {
                         var values=new System.Collections.Generic.List<Vector2>();
@@ -350,6 +351,23 @@ namespace ShapeChange
                         checkedVertices++;
                     }
                 }
+                material.SetFloat("_ProbeNormal",0);material.SetFloat("_ProbeFade",1);material.SetFloat("_SCUseProxy",1);
+                for(int mode=0;mode<16;mode++)for(int proxy=0;proxy<2;proxy++)
+                {
+                    material.SetFloat("_SCProxy",proxy);
+                    Color[] SampleMode(float value)
+                    {
+                        material.SetFloat("_SCMode",value);
+                        Graphics.Blit(input,rt,material);RenderTexture.active=rt;
+                        output.ReadPixels(new Rect(0,0,32,1),0,0);
+                        return output.GetPixels();
+                    }
+                    var expected=SampleMode(mode);
+                    foreach(float delta in new[]{-0.000002f,0.000002f})
+                        if(!expected.SequenceEqual(SampleMode(mode+delta)))
+                            throw new Exception($"FX rounding changed positions or coverage: mode={mode} proxy={proxy} delta={delta}");
+                }
+                report.AppendLine("PASS: all 16 modes keep vertex positions and coverage under FX rounding on originals and proxies.");
                 material.SetFloat("_SCAppendage",1);material.SetFloat("_SCProxy",0);material.SetFloat("_SCUseProxy",1);
                 material.SetFloat("_SCArms",1);material.SetFloat("_SCLegs",1);material.SetFloat("_ProbeNormal",0);material.SetFloat("_ProbeFade",1);
                 for(int mode=0;mode<13;mode++)foreach(float amount in new[]{0f,0.5f,1f})
@@ -634,6 +652,15 @@ namespace ShapeChange
                   float cap=sample()[0].g;
                   check(cap<projected[i].g-.002f,"Top cylinder proxy covers the retained face at layer "+i+": "+cap+" / "+projected[i].g);
               }
+
+             probe.SetFloat("_SCMode",8);probe.SetFloat("_SCProxy",0);probe.SetFloat("_ProbeFade",1);
+             probe.SetFloat("_ProbeContact",1);
+             input.SetPixels(Enumerable.Repeat(new Color(0,.81f,.01f,1),8).ToArray());input.Apply();
+             probe.SetVector("_ProbeAnchorMasks",new Vector4(.88f,0,0,0));
+             check(sample()[0].a>.99f,"Coin neck covers the mouth.");
+             probe.SetVector("_ProbeAnchorMasks",new Vector4(1,0,0,0));
+             check(sample()[0].a<.001f,"Coin clips the face.");
+             probe.SetFloat("_ProbeContact",0);
 
              probe.SetFloat("_SCMode",0);probe.SetFloat("_SCProxy",0);probe.SetFloat("_SCUseProxy",1);probe.SetFloat("_ProbeFade",1);
              var cubeSamples=new[]{new Color(.03f,.72f,.08f,0),new Color(.025f,.86f,.03f,1),new Color(.03f,.77f,.08f,0),new Color(.28f,.65f,.02f,2)};

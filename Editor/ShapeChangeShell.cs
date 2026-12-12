@@ -85,7 +85,7 @@ namespace ShapeChange
             var go=new GameObject("ShapeChange Closed Surface");go.transform.SetParent(root.transform,false);
             var renderer=go.AddComponent<SkinnedMeshRenderer>();renderer.sharedMesh=mesh;renderer.sharedMaterial=material;
             renderer.bones=new[]{root.transform};renderer.rootBone=root.transform;
-            renderer.localBounds=new Bounds(new Vector3(0,frame.w*0.6f,0),Vector3.one*frame.w*5);renderer.updateWhenOffscreen=true;
+            ShapeChangeSetup.SetDeformedBounds(renderer,frame.w);
             foreach(var m in ShapeChangeSetup.Materials(root)) m.SetFloat("_SCUseProxy",1);
             BakePanels(source,root);
             BakeCube(source,root);
